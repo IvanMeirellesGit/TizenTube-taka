@@ -26,8 +26,25 @@ function currentHl() {
   }
 }
 
+// Resource files are registered under their full tags when a language has
+// regional variants (pt-BR, pt-PT, zh-CN, zh-TW, es-419, ...). Stripping the
+// region turned pt-BR into "pt", which has no resource, so i18next fell back
+// to English. Keep the full tag when a matching resource exists; only fall
+// back to the base language or a regional variant when it does not.
+const RESOURCE_LANGUAGES = Object.keys(resources);
+
 function normalise(lng) {
-  return String(lng || '').replace(/(-.*)/g, '');
+  const raw = String(lng || '').trim();
+  if (!raw) return '';
+  const lower = raw.toLowerCase();
+  const exact = RESOURCE_LANGUAGES.find((code) => code.toLowerCase() === lower);
+  if (exact) return exact;
+  const base = lower.replace(/(-.*)/g, '');
+  const baseMatch = RESOURCE_LANGUAGES.find((code) => code.toLowerCase() === base);
+  if (baseMatch) return baseMatch;
+  const regional = RESOURCE_LANGUAGES.filter((code) => code.toLowerCase().startsWith(base + '-'));
+  if (regional.length) return regional[0];
+  return base;
 }
 
 InitI18next(normalise(currentHl() || navigator.language));
