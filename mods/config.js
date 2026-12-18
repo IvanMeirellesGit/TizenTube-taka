@@ -213,14 +213,7 @@ const defaultConfig = {
   enablePlaybackHud: false,
   enableTimerButton: true,
   enableQualityButton: true,
-  enableAudioButton: true,
   stopTimerScreenOff: false,
-  // Áudio (audioEnhance.js): tudo desligado por padrão; sem efeito ativo o
-  // grafo WebAudio nem é criado.
-  audioVolumeBoost: 0,
-  audioEqPreset: 'off',
-  audioBassBoostDb: 0,
-  audioVoiceClarityDb: 0,
   // Filtros de feed (feedFilters.js)
   hideVideosLongerThanMin: 0,
   hideLiveVideos: false,
@@ -310,8 +303,7 @@ if (!localConfig || typeof localConfig !== 'object') {
 // enableFullAnimations back to false once.
 try {
   const profile = Number(localConfig.ttPerfProfile) || 0;
-  if (profile < 6) {
-    localConfig.ttPerfProfile = 6;
+  if (profile < 7) {
     if (profile < 1) {
       localConfig.enableDeArrow = false;
       localConfig.enableHqThumbnails = false;
@@ -323,8 +315,19 @@ try {
       localConfig.enableAdaptiveQuality = false;
       localConfig.reduceQualityOnSpeed = false;
     }
-    localConfig.enableHdr = true;
-    localConfig.enableFullAnimations = false;
+    if (profile < 6) {
+      localConfig.enableHdr = true;
+      localConfig.enableFullAnimations = false;
+    }
+    // v7: the WebAudio audio experiments (volume boost / EQ / custom audio
+    // panel) are removed; native YouTube TV audio handling is restored and
+    // any stored audio-effect keys are deleted so no graph is ever created.
+    delete localConfig.audioVolumeBoost;
+    delete localConfig.audioEqPreset;
+    delete localConfig.audioBassBoostDb;
+    delete localConfig.audioVoiceClarityDb;
+    delete localConfig.enableAudioButton;
+    localConfig.ttPerfProfile = 7;
     window.localStorage[CONFIG_KEY] = JSON.stringify(localConfig);
   }
 } catch (err) {

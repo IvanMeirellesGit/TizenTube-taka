@@ -8,7 +8,6 @@ if (window.location.hostname === 'localhost') {
 }
 import "./features/userAgentSpoofing.js";
 import "./features/viewportSpoofing.js";
-import "./features/audioEnhance.js";
 
 import './translations/index.js'
 import "./chromium63-polyfill";

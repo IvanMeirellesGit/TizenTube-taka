@@ -155,9 +155,9 @@ function applyPatches() {
             }
         }
 
-        // Quality and Audio sit next to the Speed Controls button in the
-        // player's engagement row (thumbs/comments/save/speed). Neutral
-        // TizenTube-prefixed types on purpose: the earlier attempt used
+        // Quality sits next to the Speed Controls button in the player's
+        // engagement row (thumbs/comments/save/speed). Neutral TizenTube-
+        // prefixed type on purpose: the earlier attempt used the native
         // TRANSPORT_CONTROLS_BUTTON_TYPE_QUALITY, which collided with the
         // native type and made focus navigation hide the row on right arrow.
         if (patchingEnabled && engagementActionButton && configRead('enableQualityButton')) {
@@ -174,29 +174,6 @@ function applyPatches() {
                             {
                                 customAction: {
                                     action: 'TT_QUALITY_SETTINGS_SHOW',
-                                }
-                            }
-                        )
-                    }
-                });
-                return res;
-            };
-        }
-
-        if (patchingEnabled && engagementActionButton && configRead('enableAudioButton')) {
-            const origEngagementActionButton = inst[engagementActionButton];
-            inst[engagementActionButton] = function () {
-                const res = origEngagementActionButton.apply(this, arguments);
-                res.find(item => item.type === 'TRANSPORT_CONTROLS_BUTTON_TYPE_TT_AUDIO') || res.push({
-                    type: 'TRANSPORT_CONTROLS_BUTTON_TYPE_TT_AUDIO',
-                    button: {
-                        buttonRenderer: ButtonRenderer(
-                            false,
-                            t('settings.options.groups.audio'),
-                            'VOLUME_UP',
-                            {
-                                customAction: {
-                                    action: 'SHOW_AUDIO_PANEL',
                                 }
                             }
                         )

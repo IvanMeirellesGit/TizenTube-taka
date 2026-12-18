@@ -8,7 +8,6 @@ import { remoteAccessSubtitle, isStandalonePage } from '../features/remoteAccess
 import { stopTimerSubtitle } from '../features/stopTimer.js';
 import { getCodecSupport } from '../features/codecPolicy.js';
 import { noteSettingsOpen, getBootTimings } from '../features/bootTimings.js';
-import { audioMenuOptions } from './audioUI.js';
 
 const lazyOptionLists = new Map();
 let lazyOptionSeq = 0;
@@ -95,27 +94,6 @@ function timeAmountLabel(seconds) {
         return t(minutes === 1 ? 'settings.options.time.minute' : 'settings.options.time.minutes', { count: minutes });
     }
     return t(seconds === 1 ? 'settings.options.time.second' : 'settings.options.time.seconds', { count: seconds });
-}
-
-function audioVolumeLabel(value) {
-    const percent = Math.round((Number(value) || 0) * 100);
-    return percent > 0
-        ? t('settings.options.audio.volumeBoost.value', { percent })
-        : t('settings.options.audio.volumeBoost.off');
-}
-
-function audioPresetLabel(value) {
-    return t('settings.options.audio.eqPreset.options.' + (value || 'off'));
-}
-
-function audioBassLabel(value) {
-    const db = Number(value) || 0;
-    return db ? t('settings.options.audio.bassBoost.value', { db }) : t('settings.options.audio.bassBoost.off');
-}
-
-function audioVoiceLabel(value) {
-    const db = Number(value) || 0;
-    return db ? t('settings.options.audio.voiceClarity.value', { db }) : t('settings.options.audio.voiceClarity.off');
 }
 
 function feedDurationLabel(value) {
@@ -566,11 +544,6 @@ export default function modernUI(update, parameters) {
                             value: 'enableQualityButton'
                         },
                         {
-                            name: t('settings.options.videoPlayer.options.patching.options.enableAudioButton'),
-                            icon: 'YOUTUBE_MUSIC',
-                            value: 'enableAudioButton'
-                        },
-                        {
                             name: t('settings.options.videoPlayer.options.patching.options.enableTimerButton'),
                             icon: 'TIMER',
                             value: 'enableTimerButton'
@@ -725,14 +698,6 @@ export default function modernUI(update, parameters) {
                     value: 'enablePlaybackUnwedge'
                 }
             ]
-        },
-        {
-            name: t('settings.options.groups.audio'),
-            icon: 'YOUTUBE_MUSIC',
-            value: null,
-            menuId: 'tt-group-audio',
-            menuHeader: t('settings.options.groups.audio'),
-            options: () => audioMenuOptions()
         },
         {
             name: t('settings.options.groups.filters'),

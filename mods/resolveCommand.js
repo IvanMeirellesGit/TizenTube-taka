@@ -31,8 +31,6 @@ import { appendFileOnlyLog } from './utils/log.js';
 import { showRecentSearches, clearRecentSearches } from './features/recentSearches.js';
 import { showStopTimer } from './features/stopTimer.js';
 import { showKeywordEditor } from './ui/keywordEditor.js';
-import { audioMenuOptions, audioStatusLabel } from './ui/audioUI.js';
-import { resumeAudioNow } from './features/audioEnhance.js';
 import { t } from 'i18next';
 
 
@@ -241,7 +239,7 @@ export function patchResolveCommand() {
                         );
                     }
 
-                    // Quality, Audio and Stop Timer live in the playback-settings
+                    // Quality and Stop Timer live in the playback-settings
                     // popup (not as custom-type buttons in the transport row:
                     // those broke focus navigation there — pressing right hid
                     // every button). Inserted after the speed row when it is
@@ -255,17 +253,6 @@ export function patchResolveCommand() {
                             [{
                                 customAction: {
                                     action: 'TT_QUALITY_SETTINGS_SHOW'
-                                }
-                            }]
-                        ));
-                    }
-                    if (configRead('enableAudioButton')) {
-                        extra.push(buttonItem(
-                            { title: t('settings.options.groups.audio') },
-                            { icon: 'YOUTUBE_MUSIC' },
-                            [{
-                                customAction: {
-                                    action: 'SHOW_AUDIO_PANEL'
                                 }
                             }]
                         ));
@@ -570,20 +557,6 @@ function customAction(action, parameters) {
             break;
         case 'SHOW_KEYWORD_EDITOR':
             showKeywordEditor();
-            break;
-        case 'SHOW_AUDIO_PANEL':
-            resumeAudioNow();
-            optionShow({
-                options: audioMenuOptions(),
-                selectedIndex: 0,
-                update: false,
-                menuId: 'tt-audio-panel',
-                menuHeader: t('settings.options.groups.audio')
-            }, false);
-            break;
-        case 'AUDIO_STATUS_SHOW':
-            resumeAudioNow();
-            showToast(t('settings.options.audio.status.title'), audioStatusLabel());
             break;
         case 'SHOW_RECENT_SEARCHES':
             showRecentSearches();
