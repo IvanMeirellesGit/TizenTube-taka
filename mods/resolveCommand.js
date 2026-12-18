@@ -240,47 +240,50 @@ export function patchResolveCommand() {
                         );
                     }
 
-                    // Quality and Stop Timer live next to the speed row in the
-                    // playback-settings popup (not as custom-type buttons in
-                    // the transport row: unknown button types broke focus
-                    // navigation there — pressing right hid every button).
-                    if (speedItem) {
-                        const idx = items.indexOf(speedItem);
-                        const extra = [];
-                        if (configRead('enableQualityButton')) {
-                            extra.push(buttonItem(
-                                { title: t('player.quality.title') },
-                                { icon: 'VIDEO_QUALITY' },
-                                [{
-                                    customAction: {
-                                        action: 'TT_QUALITY_SETTINGS_SHOW'
-                                    }
-                                }]
-                            ));
-                        }
-                        if (configRead('enableAudioButton')) {
-                            extra.push(buttonItem(
-                                { title: t('settings.options.groups.audio') },
-                                { icon: 'YOUTUBE_MUSIC' },
-                                [{
-                                    customAction: {
-                                        action: 'SHOW_AUDIO_PANEL'
-                                    }
-                                }]
-                            ));
-                        }
-                        if (configRead('enableTimerButton')) {
-                            extra.push(buttonItem(
-                                { title: t('stopTimer.title') },
-                                { icon: 'TIMER' },
-                                [{
-                                    customAction: {
-                                        action: 'SHOW_STOP_TIMER'
-                                    }
-                                }]
-                            ));
-                        }
-                        if (idx !== -1 && extra.length) items.splice(idx + 1, 0, ...extra);
+                    // Quality, Audio and Stop Timer live in the playback-settings
+                    // popup (not as custom-type buttons in the transport row:
+                    // those broke focus navigation there — pressing right hid
+                    // every button). Inserted after the speed row when it is
+                    // found, otherwise near the top; never gated on a row whose
+                    // icon/label changes between YouTube builds.
+                    const extra = [];
+                    if (configRead('enableQualityButton')) {
+                        extra.push(buttonItem(
+                            { title: t('player.quality.title') },
+                            { icon: 'VIDEO_QUALITY' },
+                            [{
+                                customAction: {
+                                    action: 'TT_QUALITY_SETTINGS_SHOW'
+                                }
+                            }]
+                        ));
+                    }
+                    if (configRead('enableAudioButton')) {
+                        extra.push(buttonItem(
+                            { title: t('settings.options.groups.audio') },
+                            { icon: 'YOUTUBE_MUSIC' },
+                            [{
+                                customAction: {
+                                    action: 'SHOW_AUDIO_PANEL'
+                                }
+                            }]
+                        ));
+                    }
+                    if (configRead('enableTimerButton')) {
+                        extra.push(buttonItem(
+                            { title: t('stopTimer.title') },
+                            { icon: 'TIMER' },
+                            [{
+                                customAction: {
+                                    action: 'SHOW_STOP_TIMER'
+                                }
+                            }]
+                        ));
+                    }
+                    if (extra.length) {
+                        const idx = speedItem ? items.indexOf(speedItem) : -1;
+                        if (idx !== -1) items.splice(idx + 1, 0, ...extra);
+                        else items.splice(Math.min(2, items.length), 0, ...extra);
                     }
                 } else if (cmd?.watchEndpoint?.videoId) {
                     // Basic-tier navigation trail: which video was opened, and

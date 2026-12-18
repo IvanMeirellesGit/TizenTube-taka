@@ -28,6 +28,7 @@ let nodes = null;
 let pollTimer = null;
 let resumeBound = false;
 let failedEl = null;
+let failedAt = 0;
 
 export function readAudioParams() {
   return computeAudioParams({
@@ -45,6 +46,7 @@ function ensureResume() {
     try { if (ctx && ctx.state === 'suspended') ctx.resume(); } catch (_) { }
   };
   document.addEventListener('keydown', resume, true);
+  window.addEventListener('keydown', resume, true);
   document.addEventListener('pointerdown', resume, true);
   document.addEventListener('playing', resume, true);
 }
@@ -90,9 +92,12 @@ function createGraph(el) {
   ctx = context;
   currentEl = el;
   nodes = { source, highpass, bass, voice, treble, gain, comp, compConnected: false };
+  try {
+    ctx.onstatechange = () => appendFileOnlyLog('audioEnhance.state', { state: ctx ? ctx.state : null });
+  } catch (_) { }
   ensureResume();
   try { if (ctx.state === 'suspended') ctx.resume(); } catch (_) { }
-  appendFileOnlyLog('audioEnhance.attached', {});
+  appendFileOnlyLog('audioEnhance.attached', { state: ctx.state, videoWidth: el.videoWidth || 0 });
 }
 
 function applyParams(params) {
@@ -126,13 +131,15 @@ function applyParams(params) {
 
 function attach() {
   const el = pickVideo();
-  if (!el || el === failedEl) return;
+  if (!el) return;
+  if (el === failedEl && Date.now() - failedAt < 5000) return;
   if (el !== currentEl) {
     teardown();
     try {
       createGraph(el);
     } catch (err) {
       failedEl = el;
+      failedAt = Date.now();
       teardown();
       appendFileOnlyLog('audioEnhance.failed', { msg: String(err?.message || err) });
       console.warn('[audioEnhance] failed:', err);
@@ -151,6 +158,7 @@ function startPolling() {
         if (nodes) applyParams(params);
         return;
       }
+      try { if (ctx && ctx.state === 'suspended') ctx.resume(); } catch (_) { }
       attach();
     } catch (_) { }
   }, 1000);
@@ -165,6 +173,13 @@ function stopPolling() {
 
 function sync() {
   const params = readAudioParams();
+  appendFileOnlyLog('audioEnhance.sync', {
+    preset: configRead('audioEqPreset'),
+    boost: configRead('audioVolumeBoost'),
+    bassDb: configRead('audioBassBoostDb'),
+    voiceDb: configRead('audioVoiceClarityDb'),
+    active: params.active,
+  });
   if (!params.active) {
     if (nodes) applyParams(params);
     stopPolling();
@@ -182,5 +197,19 @@ function onConfigChange(ev) {
 }
 
 configChangeEmitter.addEventListener('configChange', onConfigChange);
+
+if (typeof window !== 'undefined') {
+  window.__ttAudioDebug = () => ({
+    active: readAudioParams().active,
+    hasContext: !!ctx,
+    state: ctx ? ctx.state : null,
+    attachedTo: currentEl ? currentEl.tagName : null,
+    failed: !!failedEl,
+    gain: nodes ? nodes.gain.gain.value : null,
+    bassDb: nodes ? nodes.bass.gain.value : null,
+    voiceDb: nodes ? nodes.voice.gain.value : null,
+    trebleDb: nodes ? nodes.treble.gain.value : null,
+  });
+}
 
 if (readAudioParams().active) sync();
