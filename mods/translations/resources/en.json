@@ -13,7 +13,9 @@
         "ended": "Time is up",
         "endedText": "Your stop timer has paused playback.",
         "keepWatching": "Keep watching",
-        "leave": "Leave YouTube"
+        "leave": "Leave YouTube",
+        "screenOff": "Turn Screen Off When Timer Ends",
+        "screenOffSubtitle": "The screen stays black when the timer ends; any key brings the end screen back"
     },
     "recentSearches": {
         "title": "Recent Searches",
@@ -50,7 +52,8 @@
                 "startup": "On startup",
                 "remote": "Remote control",
                 "diagnostics": "Diagnostics",
-                "about": "About TizenTube"
+                "about": "About TizenTube",
+                "shortcuts": "Quick Settings"
             },
             "adBlock": "Ad Block",
             "sponsorblock": {
@@ -213,7 +216,11 @@
                         },
                         "title": "Long Press Menu"
                     },
-                    "bixbyMicFix": "Stop Bixby Interrupting Voice Search"
+                    "bixbyMicFix": "Stop Bixby Interrupting Voice Search",
+                    "fullAnimations": {
+                        "title": "Full Interface Animations",
+                        "subtitle": "Turns off YouTube TV's limited-memory/light mode and enables full animations. Uses more CPU and RAM; leave off on older TVs."
+                    }
                 }
             },
             "subtitles": {
@@ -238,7 +245,8 @@
                             "showAIAskBtn": "Show Ask Button",
                             "showSpeedCtrlBtn": "Show Speed Controls Button",
                             "addMPBtn": "Show Mini Player Button",
-                            "swapMPWithPIP": "Swap Mini Player Button with PiP Button"
+                            "swapMPWithPIP": "Swap Mini Player Button with PiP Button",
+                            "enableTimerButton": "Enable Stop Timer Button"
                         }
                     },
                     "hidePlayerButtons": {
@@ -299,7 +307,24 @@
                                 "value": "{{ms}} ms"
                             }
                         }
-                    }
+                    },
+                    "performance": {
+                        "title": "Playback Performance",
+                        "subtitle": "Adaptive quality, speed ceiling and playback HUD",
+                        "adaptiveQuality": {
+                            "title": "Adaptive Quality",
+                            "subtitle": "Lowers the quality ceiling when the video stutters and raises it again after a stable period"
+                        },
+                        "reduceQualityOnSpeed": {
+                            "title": "Reduce Quality When Speeding Up",
+                            "subtitle": "Above 1x: 1080p; above 1.5x: 720p; above 2x: 480p"
+                        },
+                        "playbackHud": {
+                            "title": "Playback HUD",
+                            "subtitle": "Shows resolution, speed, buffer, dropped frames and the quality ceiling on screen"
+                        }
+                    },
+                    "codecAuto": "Auto (recommended)"
                 }
             },
             "time": {
@@ -552,7 +577,8 @@
             "save": "Save",
             "cancel": "Cancel",
             "saved": "Saved: {{value}}"
-        }
+        },
+        "currentValue": "Current: {{value}}"
     },
     "playlist": {
         "allHidden": "All videos in this playlist are hidden. Leave playlist to dismiss.",

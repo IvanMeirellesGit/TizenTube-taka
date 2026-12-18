@@ -26,7 +26,7 @@ export default {
             babelHelpers: 'bundled',
             presets: [
                 ['@babel/preset-env', {
-                    targets: 'Chrome 47',
+                    targets: 'Chrome 63',
                 }],
             ],
         }),

@@ -55,17 +55,24 @@ function execute_once_dom_loaded() {
     document.head.appendChild(style);
   }
 
-  // Fix UI issues.
+  // Fix UI issues. supportsLongPress stays with the layout fix; the five
+  // memory/animation switches force the full YouTube TV UI (no limited-memory
+  // mode, full animations) and cost CPU/RAM on Tizen 5.0, so they moved
+  // behind enableFullAnimations (default off on this fork).
   const ui = configRead('enableFixedUI');
   if (ui) {
     try {
-      window.tectonicConfig.featureSwitches.isLimitedMemory = false;
-      window.tectonicConfig.clientData.legacyApplicationQuality = 'full-animation';
-      window.tectonicConfig.featureSwitches.enableAnimations = true;
-      window.tectonicConfig.featureSwitches.enableOnScrollLinearAnimation = true;
-      window.tectonicConfig.featureSwitches.enableListAnimations = true;
       window.tectonicConfig.featureSwitches.supportsLongPress = true;
     } catch (e) { }
+    if (configRead('enableFullAnimations')) {
+      try {
+        window.tectonicConfig.featureSwitches.isLimitedMemory = false;
+        window.tectonicConfig.clientData.legacyApplicationQuality = 'full-animation';
+        window.tectonicConfig.featureSwitches.enableAnimations = true;
+        window.tectonicConfig.featureSwitches.enableOnScrollLinearAnimation = true;
+        window.tectonicConfig.featureSwitches.enableListAnimations = true;
+      } catch (e) { }
+    }
   }
 
   // Ask the app to remember whether captions were on, which it can do itself

@@ -13,7 +13,9 @@
         "ended": "Die Zeit ist um",
         "endedText": "Dein Stopp-Timer hat die Wiedergabe angehalten.",
         "keepWatching": "Weiterschauen",
-        "leave": "YouTube verlassen"
+        "leave": "YouTube verlassen",
+        "screenOff": "Bildschirm bei Timer-Ende ausschalten",
+        "screenOffSubtitle": "Der Bildschirm bleibt schwarz, wenn der Timer endet; eine beliebige Taste holt den Endbildschirm zurück"
     },
     "recentSearches": {
         "title": "Letzte Suchen",
@@ -50,7 +52,8 @@
                 "startup": "Beim Start",
                 "remote": "Fernbedienung",
                 "diagnostics": "Diagnose",
-                "about": "Über TizenTube"
+                "about": "Über TizenTube",
+                "shortcuts": "Schnelleinstellungen"
             },
             "adBlock": "Werbeblocker",
             "sponsorblock": {
@@ -213,7 +216,11 @@
                         },
                         "title": "Langdruck-Menü"
                     },
-                    "bixbyMicFix": "Bixby bei der Sprachsuche nicht dazwischenfunken lassen"
+                    "bixbyMicFix": "Bixby bei der Sprachsuche nicht dazwischenfunken lassen",
+                    "fullAnimations": {
+                        "title": "Vollständige Oberflächenanimationen",
+                        "subtitle": "Schaltet den Speichersparmodus/Leichtmodus von YouTube TV ab und aktiviert vollständige Animationen. Verbraucht mehr CPU und RAM; auf älteren TVs ausgeschaltet lassen."
+                    }
                 }
             },
             "subtitles": {
@@ -238,7 +245,8 @@
                             "showAIAskBtn": "Frage-Button anzeigen",
                             "showSpeedCtrlBtn": "Geschwindigkeitssteuerungs-Button anzeigen",
                             "addMPBtn": "Mini-Player-Schaltfläche anzeigen",
-                            "swapMPWithPIP": "Mini-Player-Schaltfläche mit PiP-Schaltfläche tauschen"
+                            "swapMPWithPIP": "Mini-Player-Schaltfläche mit PiP-Schaltfläche tauschen",
+                            "enableTimerButton": "Timer-Schaltfläche aktivieren"
                         }
                     },
                     "hidePlayerButtons": {
@@ -299,7 +307,24 @@
                                 "value": "{{ms}} ms"
                             }
                         }
-                    }
+                    },
+                    "performance": {
+                        "title": "Wiedergabeleistung",
+                        "subtitle": "Adaptive Qualität, Tempo-Obergrenze und Wiedergabe-HUD",
+                        "adaptiveQuality": {
+                            "title": "Adaptive Qualität",
+                            "subtitle": "Senkt die Qualitätsobergrenze bei Rucklern und hebt sie nach einer stabilen Phase wieder an"
+                        },
+                        "reduceQualityOnSpeed": {
+                            "title": "Qualität beim Beschleunigen reduzieren",
+                            "subtitle": "Über 1x: 1080p; über 1,5x: 720p; über 2x: 480p"
+                        },
+                        "playbackHud": {
+                            "title": "Wiedergabe-HUD",
+                            "subtitle": "Zeigt Auflösung, Geschwindigkeit, Puffer, verworfene Bilder und die Qualitätsobergrenze auf dem Bildschirm"
+                        }
+                    },
+                    "codecAuto": "Automatisch (empfohlen)"
                 }
             },
             "time": {
@@ -552,7 +577,8 @@
             "save": "Speichern",
             "cancel": "Abbrechen",
             "saved": "Gespeichert: {{value}}"
-        }
+        },
+        "currentValue": "Aktuell: {{value}}"
     },
     "playlist": {
         "allHidden": "Alle Videos in dieser Playlist sind ausgeblendet. Verlasse die Playlist, um die Meldung zu schließen.",

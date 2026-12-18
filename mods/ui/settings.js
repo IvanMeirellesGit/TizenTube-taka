@@ -4,8 +4,9 @@ import qrcode from 'qrcode-npm';
 import { t } from 'i18next';
 import resolveCommand from '../resolveCommand.js';
 import { getStandaloneVersion, moduleVersion } from '../version.js';
-import { remoteAccessSubtitle } from '../features/remoteAccess.js';
+import { remoteAccessSubtitle, isStandalonePage } from '../features/remoteAccess.js';
 import { stopTimerSubtitle } from '../features/stopTimer.js';
+import { getCodecSupport } from '../features/codecPolicy.js';
 
 const qrcodes = {};
 
@@ -36,6 +37,29 @@ function resolveSubtitle(value) {
     }
 }
 
+function currentValueSubtitle(getValue) {
+    return () => t('settings.currentValue', { value: getValue() });
+}
+
+function qualityDisplayLabel(value) {
+    if (!value || value === 'auto') return t('settings.options.videoPlayer.options.qualityAuto');
+    return String(value);
+}
+
+function codecDisplayLabel(value) {
+    if (value === 'auto') return t('settings.options.videoPlayer.options.codecAuto');
+    if (value === 'any') return t('settings.options.videoPlayer.options.codecAny');
+    return String(value || '').toUpperCase();
+}
+
+function timeAmountLabel(seconds) {
+    if (seconds >= 60 && seconds % 60 === 0) {
+        const minutes = seconds / 60;
+        return t(minutes === 1 ? 'settings.options.time.minute' : 'settings.options.time.minutes', { count: minutes });
+    }
+    return t(seconds === 1 ? 'settings.options.time.second' : 'settings.options.time.seconds', { count: seconds });
+}
+
 export default function modernUI(update, parameters) {
     const standaloneVersion = getStandaloneVersion();
     const versionText = standaloneVersion
@@ -43,6 +67,51 @@ export default function modernUI(update, parameters) {
         : t('settings.ttSettings.versionInfo.module', { moduleVersion });
 
     const settings = [
+        {
+            name: t('settings.options.groups.shortcuts'),
+            icon: 'STAR',
+            value: null,
+            menuId: 'tt-group-shortcuts',
+            menuHeader: t('settings.options.groups.shortcuts'),
+            options: [
+                {
+                    name: t('settings.options.adBlock'),
+                    icon: 'DOLLAR_SIGN',
+                    value: 'enableAdBlock'
+                },
+                {
+                    name: t('settings.options.sponsorblock.options.enableSB'),
+                    icon: 'MONEY_HAND',
+                    value: 'enableSponsorBlock'
+                },
+                {
+                    name: t('settings.options.uiSettings.options.hideWatchedVideos.title'),
+                    icon: 'VISIBILITY_OFF',
+                    value: 'enableHideWatchedVideos'
+                },
+                {
+                    name: t('settings.options.misc.options.shorts'),
+                    icon: 'YOUTUBE_SHORTS_FILL_24',
+                    value: 'enableShorts'
+                },
+                {
+                    name: t('settings.options.videoPlayer.options.performance.adaptiveQuality.title'),
+                    icon: 'VIDEO_QUALITY',
+                    value: 'enableAdaptiveQuality'
+                },
+                {
+                    name: t('stopTimer.title'),
+                    subtitle: stopTimerSubtitle,
+                    icon: 'TIMER',
+                    value: null,
+                    action: {
+                        customAction: {
+                            action: 'SHOW_STOP_TIMER'
+                        }
+                    }
+                }
+            ]
+        },
         {
             name: t('settings.options.groups.ads'),
             icon: 'MONEY_HAND',
@@ -192,6 +261,12 @@ export default function modernUI(update, parameters) {
                     }
                 },
                 {
+                    name: t('stopTimer.screenOff'),
+                    subtitle: t('stopTimer.screenOffSubtitle'),
+                    icon: 'EYE_OFF',
+                    value: 'stopTimerScreenOff'
+                },
+                {
                     name: t('settings.options.groups.playbackQuality'),
                     icon: 'VIDEO_QUALITY',
                     value: null,
@@ -202,6 +277,7 @@ export default function modernUI(update, parameters) {
                             name: t('settings.options.videoPlayer.options.preferredVideoQuality.title'),
                             icon: 'VIDEO_QUALITY',
                             value: null,
+                            subtitle: currentValueSubtitle(() => qualityDisplayLabel(configRead('preferredVideoQuality'))),
                             menuId: 'tt-preferred-video-quality',
                             menuHeader: {
                                 title: t('settings.options.videoPlayer.options.preferredVideoQuality.title'),
@@ -221,18 +297,27 @@ export default function modernUI(update, parameters) {
                             name: t('settings.options.videoPlayer.options.preferredVideoCodec.title'),
                             icon: 'VIDEO_QUALITY',
                             value: null,
+                            subtitle: currentValueSubtitle(() => codecDisplayLabel(configRead('preferredVideoCodec'))),
                             menuId: 'tt-preferred-video-codec',
                             menuHeader: {
                                 title: t('settings.options.videoPlayer.options.preferredVideoCodec.title'),
                                 subtitle: t('settings.options.videoPlayer.options.preferredVideoCodec.subtitle'),
                             },
-                            options: ['any', 'vp9', 'av01', 'avc1'].map((codec) => {
-                                return {
-                                    name: codec === 'any' ? t('settings.options.videoPlayer.options.codecAny') : codec.toUpperCase(),
+                            options: (() => {
+                                const support = getCodecSupport();
+                                const choices = [
+                                    { name: t('settings.options.videoPlayer.options.codecAuto'), value: 'auto' },
+                                    { name: t('settings.options.videoPlayer.options.codecAny'), value: 'any' }
+                                ];
+                                if (support.vp9) choices.push({ name: 'VP9', value: 'vp9' });
+                                if (support.av01) choices.push({ name: 'AV1', value: 'av01' });
+                                if (support.avc1) choices.push({ name: 'AVC1', value: 'avc1' });
+                                return choices.map((choice) => ({
+                                    name: choice.name,
                                     key: 'preferredVideoCodec',
-                                    value: codec
-                                }
-                            })
+                                    value: choice.value
+                                }));
+                            })()
                         },
                         {
                             name: t('settings.options.videoPlayer.options.enableHdr'),
@@ -244,6 +329,9 @@ export default function modernUI(update, parameters) {
                             name: t('settings.options.videoPlayer.options.spoofViewport.title'),
                             icon: 'VIDEO_QUALITY',
                             value: null,
+                            subtitle: currentValueSubtitle(() => configRead('spoofViewport') === 'disabled'
+                                ? t('settings.options.videoPlayer.options.spoofViewport.disabled')
+                                : String(configRead('spoofViewport'))),
                             menuId: 'tt-spoof-viewport',
                             menuHeader: {
                                 title: t('settings.options.videoPlayer.options.spoofViewport.title'),
@@ -312,6 +400,7 @@ export default function modernUI(update, parameters) {
                                     name: t('settings.options.videoPlayer.options.instantSeek.options.delay.title'),
                                     icon: 'TIMER',
                                     value: null,
+                                    subtitle: currentValueSubtitle(() => `${configRead('instantSeekDelayMs')} ms`),
                                     menuId: 'tt-instant-seek-delay',
                                     menuHeader: {
                                         title: t('settings.options.videoPlayer.options.instantSeek.options.delay.title'),
@@ -331,6 +420,7 @@ export default function modernUI(update, parameters) {
                             name: t('settings.options.videoPlayer.options.speedSettings.title'),
                             icon: 'SLOW_MOTION_VIDEO',
                             value: null,
+                            subtitle: currentValueSubtitle(() => `${configRead('speedSettingsIncrement')}x`),
                             menuId: 'tt-speed-settings-increments',
                             menuHeader: {
                                 title: t('settings.options.videoPlayer.options.speedSettings.title'),
@@ -385,6 +475,11 @@ export default function modernUI(update, parameters) {
                             name: t('settings.options.videoPlayer.options.patching.options.showSpeedCtrlBtn'),
                             icon: 'SLOW_MOTION_VIDEO',
                             value: 'enableSpeedControlsButton'
+                        },
+                        {
+                            name: t('settings.options.videoPlayer.options.patching.options.enableTimerButton'),
+                            icon: 'TIMER',
+                            value: 'enableTimerButton'
                         },
                         {
                             name: t('settings.options.videoPlayer.options.patching.options.addMPBtn'),
@@ -473,6 +568,36 @@ export default function modernUI(update, parameters) {
                     ]
                 },
                 {
+                    name: t('settings.options.videoPlayer.options.performance.title'),
+                    icon: 'SLOW_MOTION_VIDEO',
+                    value: null,
+                    menuId: 'tt-playback-performance',
+                    menuHeader: {
+                        title: t('settings.options.videoPlayer.options.performance.title'),
+                        subtitle: t('settings.options.videoPlayer.options.performance.subtitle')
+                    },
+                    options: [
+                        {
+                            name: t('settings.options.videoPlayer.options.performance.adaptiveQuality.title'),
+                            subtitle: t('settings.options.videoPlayer.options.performance.adaptiveQuality.subtitle'),
+                            icon: 'VIDEO_QUALITY',
+                            value: 'enableAdaptiveQuality'
+                        },
+                        {
+                            name: t('settings.options.videoPlayer.options.performance.reduceQualityOnSpeed.title'),
+                            subtitle: t('settings.options.videoPlayer.options.performance.reduceQualityOnSpeed.subtitle'),
+                            icon: 'SLOW_MOTION_VIDEO',
+                            value: 'reduceQualityOnSpeed'
+                        },
+                        {
+                            name: t('settings.options.videoPlayer.options.performance.playbackHud.title'),
+                            subtitle: t('settings.options.videoPlayer.options.performance.playbackHud.subtitle'),
+                            icon: 'TEXT_BOX',
+                            value: 'enablePlaybackHud'
+                        }
+                    ]
+                },
+                {
                     name: t('settings.options.subtitles.title'),
                     icon: 'TRANSLATE',
                     value: null,
@@ -533,6 +658,7 @@ export default function modernUI(update, parameters) {
                         {
                             name: t('settings.options.uiSettings.options.hideWatchedVideos.options.watchedVideosThreshold.title'),
                             value: null,
+                            subtitle: currentValueSubtitle(() => `${configRead('hideWatchedVideosThreshold')}%`),
                             menuId: 'tt-hide-watched-videos-threshold',
                             menuHeader: {
                                 title: t('settings.options.uiSettings.options.hideWatchedVideos.options.watchedVideosThreshold.title'),
@@ -844,6 +970,7 @@ export default function modernUI(update, parameters) {
                             name: t('settings.options.uiSettings.options.screenDimming.options.dimmingTimeout.title'),
                             icon: 'TIMER',
                             value: null,
+                            subtitle: currentValueSubtitle(() => timeAmountLabel(configRead('dimmingTimeout'))),
                             menuId: 'tt-dimming-timeout',
                             menuHeader: {
                                 title: t('settings.options.uiSettings.options.screenDimming.options.dimmingTimeout.title'),
@@ -862,6 +989,7 @@ export default function modernUI(update, parameters) {
                             name: t('settings.options.uiSettings.options.screenDimming.options.dimmingOpacity.title'),
                             icon: 'EYE_OFF',
                             value: null,
+                            subtitle: currentValueSubtitle(() => `${Math.round((Number(configRead('dimmingOpacity')) || 0) * 100)}%`),
                             menuId: 'tt-dimming-opacity',
                             menuHeader: {
                                 title: t('settings.options.uiSettings.options.screenDimming.options.dimmingOpacity.title'),
@@ -881,6 +1009,12 @@ export default function modernUI(update, parameters) {
                     name: t('settings.options.misc.options.fixUI'),
                     icon: 'STAR',
                     value: 'enableFixedUI'
+                },
+                {
+                    name: t('settings.options.misc.options.fullAnimations.title'),
+                    subtitle: t('settings.options.misc.options.fullAnimations.subtitle'),
+                    icon: 'SETTINGS',
+                    value: 'enableFullAnimations'
                 }
             ]
         },
@@ -1033,7 +1167,7 @@ export default function modernUI(update, parameters) {
                         }
                     ]
                 },
-                {
+                isStandalonePage() ? {
                     // TizenTube's row on the TV home bar (homeBarPreview.js). Standalone
                     // app only, and only TVs up to 2021 draw it.
                     name: t('settings.options.uiSettings.options.homeBarPreview.title'),
@@ -1102,7 +1236,7 @@ export default function modernUI(update, parameters) {
                             })
                         }
                     ]
-                }
+                } : null
             ]
         },
         {
@@ -1290,7 +1424,7 @@ export default function modernUI(update, parameters) {
                                 }
                             ]
                         },
-                        {
+                        isStandalonePage() ? {
                             // Standalone only: a page on the LAN (port 8098)
                             // with the live log and, if allowed, a JS console.
                             name: t('settings.options.misc.options.remoteAccess.title'),
@@ -1327,11 +1461,14 @@ export default function modernUI(update, parameters) {
                                     }
                                 }
                             ]
-                        },
+                        } : null,
                         {
                             name: t('settings.options.misc.options.logging.verbosity.title'),
                             icon: 'TEXT_BOX',
                             value: null,
+                            subtitle: currentValueSubtitle(() => configRead('logVerbosity') === 'detailed'
+                                ? t('settings.options.misc.options.logging.verbosity.detailed')
+                                : t('settings.options.misc.options.logging.verbosity.basic')),
                             menuId: 'tt-log-verbosity',
                             menuHeader: {
                                 title: t('settings.options.misc.options.logging.verbosity.title'),

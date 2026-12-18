@@ -3,6 +3,7 @@ import Chapters from '../ui/chapters.js';
 import resolveCommand from '../resolveCommand.js';
 import { timelyAction, MenuServiceItemRenderer, ShelfRenderer, TileRenderer, ButtonRenderer } from '../ui/ytUI.js';
 import { longPressData, browseTileLongPressData, tagMenuItem, applyMenuPreferences } from '../ui/longPressMenu.js';
+import { filterAdaptiveFormatsForConfig } from './codecPolicy.js';
 import { filterPlayerButtonsInResponse } from './playerButtonHider.js';
 import { noteParseCost, noteParseShape, timeFilter, playbackDiagnosticsEnabled } from './playbackHealth.js';
 import { stopAtPlaylistEnd } from './playlistEndStopper.js';
@@ -1165,12 +1166,9 @@ JSON.parse = function () {
       if (r.endscreen && configRead('enableHideEndScreenCards')) r.endscreen = null;
       if (r.messages && Array.isArray(r.messages) && !configRead('enableYouThereRenderer')) r.messages = r.messages.filter(msg => !msg?.youThereRenderer);
       if (r?.title?.runs) PatchSettings(r);
-      if (r?.streamingData?.adaptiveFormats && configRead('preferredVideoCodec') !== 'any') {
+      if (r?.streamingData?.adaptiveFormats) {
         try {
-          const preferredCodec = configRead('preferredVideoCodec');
-          if (r.streamingData.adaptiveFormats.find(f => f.mimeType.includes(preferredCodec))) {
-            r.streamingData.adaptiveFormats = r.streamingData.adaptiveFormats.filter(f => f.mimeType.startsWith('audio/') || f.mimeType.includes(preferredCodec));
-          }
+          r.streamingData.adaptiveFormats = filterAdaptiveFormatsForConfig(r.streamingData.adaptiveFormats);
         } catch (_) { }
       }
       // Strip YouTube own shopping and NFL watermark overlays (upstream
@@ -1258,12 +1256,9 @@ JSON.parse = function () {
 
     const signinReminderEnabled = configRead('enableSigninReminder');
     if (r.paidContentOverlay && !configRead('enablePaidPromotionOverlay')) r.paidContentOverlay = null;
-    if (r?.streamingData?.adaptiveFormats && configRead('preferredVideoCodec') !== 'any') {
+    if (r?.streamingData?.adaptiveFormats) {
       try {
-        const preferredCodec = configRead('preferredVideoCodec');
-        if (r.streamingData.adaptiveFormats.find(f => f.mimeType.includes(preferredCodec))) {
-          r.streamingData.adaptiveFormats = r.streamingData.adaptiveFormats.filter(f => f.mimeType.startsWith('audio/') || f.mimeType.includes(preferredCodec));
-        }
+        r.streamingData.adaptiveFormats = filterAdaptiveFormatsForConfig(r.streamingData.adaptiveFormats);
       } catch (_) { }
     }
 

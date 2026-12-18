@@ -13,7 +13,9 @@
         "ended": "Tempo esgotado",
         "endedText": "Seu temporizador pausou a reprodução.",
         "keepWatching": "Continuar assistindo",
-        "leave": "Sair do YouTube"
+        "leave": "Sair do YouTube",
+        "screenOff": "Apagar a Tela ao Terminar o Temporizador",
+        "screenOffSubtitle": "A tela fica preta quando o temporizador termina; qualquer tecla traz o aviso de volta"
     },
     "recentSearches": {
         "title": "Pesquisas Recentes",
@@ -51,7 +53,8 @@
                 "startup": "Na inicialização",
                 "remote": "Controle remoto",
                 "diagnostics": "Diagnóstico",
-                "about": "Sobre o TizenTube"
+                "about": "Sobre o TizenTube",
+                "shortcuts": "Atalhos Rápidos"
             },
             "adBlock": "Bloqueador de Anúncios",
             "sponsorblock": {
@@ -214,7 +217,11 @@
                         },
                         "title": "Menu de Toque Longo"
                     },
-                    "bixbyMicFix": "Impedir o Bixby de Interromper a Busca por Voz"
+                    "bixbyMicFix": "Impedir o Bixby de Interromper a Busca por Voz",
+                    "fullAnimations": {
+                        "title": "Animações Completas da Interface",
+                        "subtitle": "Desliga o modo leve/limited-memory do YouTube TV e ativa as animações completas. Consome mais CPU e RAM; deixe desligado em TVs antigas."
+                    }
                 }
             },
             "subtitles": {
@@ -239,7 +246,8 @@
                             "showAIAskBtn": "Mostrar Botão de Perguntar",
                             "showSpeedCtrlBtn": "Mostrar Botão de Controle de Velocidade",
                             "addMPBtn": "Mostrar Botão do Mini Player",
-                            "swapMPWithPIP": "Trocar Botão do Mini Player com o PiP"
+                            "swapMPWithPIP": "Trocar Botão do Mini Player com o PiP",
+                            "enableTimerButton": "Ativar Botão do Temporizador"
                         }
                     },
                     "hidePlayerButtons": {
@@ -300,7 +308,24 @@
                                 "value": "{{ms}} ms"
                             }
                         }
-                    }
+                    },
+                    "performance": {
+                        "title": "Desempenho de Reprodução",
+                        "subtitle": "Qualidade adaptativa, teto ao acelerar e HUD de reprodução",
+                        "adaptiveQuality": {
+                            "title": "Qualidade Adaptativa",
+                            "subtitle": "Baixa o teto de qualidade quando o vídeo engasga e sobe de novo depois de um período estável"
+                        },
+                        "reduceQualityOnSpeed": {
+                            "title": "Reduzir Qualidade ao Acelerar",
+                            "subtitle": "Acima de 1x: 1080p; acima de 1,5x: 720p; acima de 2x: 480p"
+                        },
+                        "playbackHud": {
+                            "title": "HUD de Reprodução",
+                            "subtitle": "Mostra resolução, velocidade, buffer, frames perdidos e teto de qualidade na tela"
+                        }
+                    },
+                    "codecAuto": "Automático (recomendado)"
                 }
             },
             "time": {
@@ -553,7 +578,8 @@
             "save": "Salvar",
             "cancel": "Cancelar",
             "saved": "Salvo: {{value}}"
-        }
+        },
+        "currentValue": "Atual: {{value}}"
     },
     "playlist": {
         "allHidden": "Todos os vídeos desta playlist estão ocultos. Saia da playlist para fechar.",

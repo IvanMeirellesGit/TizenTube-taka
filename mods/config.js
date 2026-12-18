@@ -15,13 +15,13 @@ const defaultConfig = {
   enableSponsorBlockHighlight: true,
   videoSpeed: 1,
   preferredVideoQuality: 'auto',
-  enableDeArrow: true,
+  enableDeArrow: false,
   enableDeArrowThumbnails: false,
   enableReturnYoutubeDislike: false,
   focusContainerColor: '#0f0f0f',
   routeColor: '#0f0f0f',
   enableFixedUI: (window.h5vcc && window.h5vcc.tizentube) ? false : true,
-  enableHqThumbnails: true,
+  enableHqThumbnails: false,
   enableChapters: true,
   enableLongPress: true,
   longPressMenuOrder: [],
@@ -106,7 +106,7 @@ const defaultConfig = {
   dimmingOpacity: 0.5,
   enablePaidPromotionOverlay: false,
   speedSettingsIncrement: 0.25,
-  preferredVideoCodec: 'any',
+  preferredVideoCodec: 'auto',
   // Allow HDR streams; off plays the SDR version of HDR videos (hdr.js)
   enableHdr: true,
   // Resume from the last watched position on tiles loaded before watching (resumePosition.js)
@@ -196,6 +196,15 @@ const defaultConfig = {
   enableStopAtPlaylistEnd: false,
   enableRemainingTime: false,
   enableFinishTime: false,
+  // TizenTube-taka performance profile (RU7100 / Tizen 5.0):
+  // enableFullAnimations gates the old Fix UI animation/memory switches;
+  // adaptive quality and the speed ceiling live in preferredVideoQuality.js.
+  enableFullAnimations: false,
+  enableAdaptiveQuality: true,
+  reduceQualityOnSpeed: true,
+  enablePlaybackHud: false,
+  enableTimerButton: true,
+  stopTimerScreenOff: false,
 };
 
 let localConfig;
@@ -256,6 +265,28 @@ try {
 
 if (!localConfig || typeof localConfig !== 'object') {
   localConfig = { ...defaultConfig };
+}
+
+// TizenTube-taka performance profile: applied once to configs saved by
+// earlier builds (and to a fresh config), then the settings own the values.
+// Lighter defaults for Tizen 5.0 (RU7100): DeArrow/HQ thumbnails off, the old
+// Fix UI animation switches off, adaptive ceiling + speed ceiling on and the
+// resolution-aware codec policy as default.
+try {
+  if (localConfig.ttPerfProfile !== 1) {
+    localConfig.ttPerfProfile = 1;
+    localConfig.enableDeArrow = false;
+    localConfig.enableHqThumbnails = false;
+    localConfig.enableFullAnimations = false;
+    localConfig.enableAdaptiveQuality = true;
+    localConfig.reduceQualityOnSpeed = true;
+    if (localConfig.preferredVideoCodec === 'any' || localConfig.preferredVideoCodec === undefined) {
+      localConfig.preferredVideoCodec = 'auto';
+    }
+    window.localStorage[CONFIG_KEY] = JSON.stringify(localConfig);
+  }
+} catch (err) {
+  // A failed migration only means the old values stay until the user changes them.
 }
 
 // The visual debug console (and the logging that feeds it) must always

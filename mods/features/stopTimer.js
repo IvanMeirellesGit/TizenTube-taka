@@ -3,6 +3,7 @@ import { configRead, configWrite } from '../config.js';
 import resolveCommand from '../resolveCommand.js';
 import { showToast } from '../ui/ytUI.js';
 import { appendFileOnlyLog } from '../utils/log.js';
+import { screenOff } from './screenOff.js';
 
 /**
  * stopTimer.js — stop playback after a chosen time (Settings > Playback >
@@ -103,6 +104,9 @@ function tick() {
   const video = document.querySelector('video');
   const wasPlaying = !!video && !video.paused;
   appendFileOnlyLog('stopTimer.ended', { wasPlaying });
+  if (configRead('stopTimerScreenOff')) {
+    try { screenOff(); } catch (_) { }
+  }
   openScreen(true, wasPlaying);
   pauseAll();
 }
