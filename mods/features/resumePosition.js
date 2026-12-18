@@ -54,6 +54,31 @@ function save(data) {
 }
 
 /** Store a video's position, or drop it once the video is (almost) finished. */
+/**
+ * Most recent unfinished position in the store, for "resume last video on
+ * startup" (config resumeLastVideoOnStartup). Returns { videoId, time, ts }
+ * or null.
+ */
+export function lastRememberedPosition() {
+  try {
+    const data = load();
+    const now = Date.now();
+    let best = null;
+    for (const id of Object.keys(data)) {
+      const entry = data[id];
+      if (!entry || !isFinite(entry.ts) || !isFinite(entry.t)) continue;
+      const age = now - entry.ts;
+      if (age < 0 || age > MAX_AGE_MS) continue;
+      if (!best || entry.ts > best.ts) {
+        best = { videoId: id, time: Math.max(0, Math.floor(Number(entry.t) || 0)), ts: entry.ts };
+      }
+    }
+    return best;
+  } catch (_) {
+    return null;
+  }
+}
+
 export function rememberPosition(videoId, time, duration) {
   if (!videoId || !isFinite(time)) return;
   const finished = isFinite(duration) && duration > 0 &&

@@ -123,15 +123,16 @@ function openScreen(done, resumeVideo) {
   closeScreen();
   // Sized in pixels: Samsung's Cobalt gives absolute elements their content's
   // height (#803).
-  const root = add(document.body, 'div', 'position:absolute;top:0;left:0;z-index:99999;background-color:rgba(0,0,0,.85);' +
+  const root = add(document.body, 'div', 'position:absolute;top:0;left:0;z-index:99999;background-color:rgba(0,0,0,.88);' +
     `width:${window.innerWidth}px;height:${window.innerHeight}px;`);
   root.id = 'tt-stop-timer';
   // Screen Off hides the children of <body> and shows them again on a key
   // press by dropping their inline display. Stay dark with them; the flex
   // layout sits one level down so that does not break it.
   if (window.__ttScreenOffAt) root.style.setProperty('display', 'none', 'important');
-  const center = add(root, 'div', 'display:flex;align-items:center;justify-content:center;width:100%;height:100%;');
-  const box = add(center, 'div', 'width:36em;padding:2.5em 3em;background-color:#212121;color:#fff;border-radius:1.5em;' +
+  const center = add(root, 'div', 'display:flex;align-items:center;justify-content:center;width:100%;height:100%;font-family:Roboto,Arial,sans-serif;');
+  const box = add(center, 'div', 'width:36em;padding:2.5em 3em;background:linear-gradient(180deg,#2b2b2b 0%,#1b1b1b 100%);color:#fff;border-radius:1.5em;' +
+    'border:1px solid rgba(255,255,255,.14);box-shadow:0 24px 60px rgba(0,0,0,.55);' +
     `text-align:center;line-height:1.2;font-size:${Math.min(window.innerWidth / 80, window.innerHeight / 45)}px;`);
   add(box, 'div', 'font-size:2em;font-weight:600;', t(done ? 'stopTimer.ended' : 'stopTimer.title'));
 
@@ -144,7 +145,8 @@ function openScreen(done, resumeVideo) {
 
   const row = add(box, 'div', 'display:flex;justify-content:center;');
   const addButton = (label, run) => {
-    const el = add(row, 'div', 'margin:0 .5em;padding:.7em 1.6em;border-radius:2em;font-size:1.3em;font-weight:600;', label);
+    const el = add(row, 'div', 'margin:0 .5em;padding:.7em 1.9em;border-radius:999px;font-size:1.3em;font-weight:600;' +
+      'border:1px solid rgba(255,255,255,.18);', label);
     _screen.buttons.push({ el, run });
   };
   if (done) {
@@ -185,7 +187,7 @@ function update() {
     _screen.end.textContent = clock(Date.now() + _screen.minutes * 60000);
   }
   _screen.buttons.forEach((button, i) => {
-    button.el.style.backgroundColor = i === _screen.selected ? '#fff' : '#3f3f3f';
+    button.el.style.backgroundColor = i === _screen.selected ? '#fff' : '#333';
     button.el.style.color = i === _screen.selected ? '#0f0f0f' : '#fff';
   });
 }

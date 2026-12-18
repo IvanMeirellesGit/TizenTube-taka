@@ -1,3 +1,4 @@
+import "./features/bootTimings.js";
 import initStandalonePatches from "./features/standaloneUserscript.js";
 import { moduleVersion } from "./version.js";
 // Read by scripts/tv-smoke-check over the remote access eval.
@@ -7,6 +8,7 @@ if (window.location.hostname === 'localhost') {
 }
 import "./features/userAgentSpoofing.js";
 import "./features/viewportSpoofing.js";
+import "./features/audioEnhance.js";
 
 import './translations/index.js'
 import "./chromium63-polyfill";

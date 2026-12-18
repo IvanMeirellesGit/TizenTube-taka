@@ -53,7 +53,8 @@
                 "remote": "Fernbedienung",
                 "diagnostics": "Diagnose",
                 "about": "Über TizenTube",
-                "shortcuts": "Schnelleinstellungen"
+                "shortcuts": "Schnelleinstellungen",
+                "audio": "Audio"
             },
             "adBlock": "Werbeblocker",
             "sponsorblock": {
@@ -513,6 +514,24 @@
                                 "subtitle": "Nicht gesehene Videos von deiner Abo-Seite"
                             }
                         }
+                    },
+                    "editKeywords": "Schlüsselwörter bearbeiten",
+                    "feedFilters": {
+                        "title": "Feed-Filter",
+                        "subtitle": "Lange Videos, Live-, bevorstehende und vertikale/Shorts-artige Videos ausblenden",
+                        "duration": {
+                            "title": "Maximale Dauer",
+                            "subtitle": "Videos ausblenden, die länger als die gewählte Zeit sind",
+                            "off": "Aus",
+                            "value": "{{minutes}} Min."
+                        },
+                        "live": "Live-Videos ausblenden",
+                        "upcoming": "Bevorstehende/Premieren ausblenden",
+                        "vertical": "Vertikale/Shorts-artige Videos ausblenden"
+                    },
+                    "resumeLastVideoOnStartup": {
+                        "title": "Zuletzt gesehenes Video beim Start fortsetzen",
+                        "subtitle": "Öffnet beim App-Start das neueste nicht beendete Video (hat Vorrang vor Startseite beim Start)"
                     }
                 }
             },
@@ -549,6 +568,49 @@
                     "title": "TizenTube Update",
                     "subtitle": "Update wird geladen, bitte warten …"
                 }
+            },
+            "audio": {
+                "volumeBoost": {
+                    "title": "Lautstärkeverstärkung",
+                    "subtitle": "Zusätzliche Verstärkung für den Video-Ton. Ein Limiter schützt vor Übersteuerung. Standardmäßig aus.",
+                    "off": "Aus",
+                    "value": "+{{percent}} %"
+                },
+                "eqPreset": {
+                    "title": "Equalizer-Modus",
+                    "subtitle": "Voreinstellungen für Bass, Sprachklarheit und Höhen. Mit den zusätzlichen Bass-/Sprachwerten unten kombinierbar.",
+                    "options": {
+                        "off": "Aus",
+                        "music": "Musik",
+                        "movie": "Film",
+                        "voice": "Sprachklarheit",
+                        "night": "Nachtmodus"
+                    }
+                },
+                "bassBoost": {
+                    "title": "Bassverstärkung",
+                    "subtitle": "Zusätzliche Tieftonverstärkung zusätzlich zum Equalizer-Modus",
+                    "off": "Aus",
+                    "value": "+{{db}} dB"
+                },
+                "voiceClarity": {
+                    "title": "Sprachklarheit",
+                    "subtitle": "Zusätzliche Sprach-/Dialogverstärkung zusätzlich zum Equalizer-Modus",
+                    "off": "Aus",
+                    "value": "+{{db}} dB"
+                }
+            },
+            "theme": {
+                "title": "Design-Voreinstellungen",
+                "subtitle": "Farben für Fokuscontainer und Routenhintergrund",
+                "presets": {
+                    "default": "YouTube Dunkel",
+                    "black": "Komplett Schwarz",
+                    "nightBlue": "Nachtblau",
+                    "purple": "Violett",
+                    "green": "Waldgrün",
+                    "crimson": "Karmesinrot"
+                }
             }
         },
         "ttSettings": {
@@ -579,7 +641,19 @@
             "cancel": "Abbrechen",
             "saved": "Gespeichert: {{value}}"
         },
-        "currentValue": "Aktuell: {{value}}"
+        "currentValue": "Aktuell: {{value}}",
+        "bootInfo": {
+            "title": "Startdiagnose",
+            "subtitle": "Zeitwerte und Injektionsstatus seit dem Laden des Mods",
+            "lineState": "readyState: {{state}} · _yttv beim Start: {{yttv}}",
+            "lineLate": "Späte Injektion: {{late}} · erzwungenes Neuladen: {{reloaded}}",
+            "lineParse": "Erste gefilterte Antwort: {{ms}}",
+            "lineVideo": "Erstes Video läuft: {{ms}}",
+            "lineMenu": "Erstes Öffnen der Einstellungen: {{ms}} · zuletzt: {{last}}",
+            "yes": "ja",
+            "no": "nein",
+            "skipped": "übersprungen"
+        }
     },
     "playlist": {
         "allHidden": "Alle Videos in dieser Playlist sind ausgeblendet. Verlasse die Playlist, um die Meldung zu schließen.",
@@ -720,5 +794,17 @@
             "playlists": "Deine Playlists",
             "subscriptions": "Neu in deinen Abos"
         }
+    },
+    "keywordEditor": {
+        "title": "Ausgeblendete Titel-Schlüsselwörter",
+        "hintList": "OK fügt hinzu oder entfernt · Zurück schließt",
+        "hintKeyboard": "Pfeile bewegen · OK tippt · Zurück bricht ab",
+        "add": "Schlüsselwort hinzufügen",
+        "restore": "Standardliste wiederherstellen",
+        "space": "Leerzeichen",
+        "deleteKey": "Löschen",
+        "save": "Speichern",
+        "cancel": "Abbrechen",
+        "restored": "Standardliste wiederhergestellt"
     }
 }

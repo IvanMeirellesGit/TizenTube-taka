@@ -54,7 +54,8 @@
                 "remote": "Controle remoto",
                 "diagnostics": "Diagnóstico",
                 "about": "Sobre o TizenTube",
-                "shortcuts": "Atalhos Rápidos"
+                "shortcuts": "Atalhos Rápidos",
+                "audio": "Áudio"
             },
             "adBlock": "Bloqueador de Anúncios",
             "sponsorblock": {
@@ -514,6 +515,24 @@
                                 "subtitle": "Vídeos não assistidos da sua página de inscrições"
                             }
                         }
+                    },
+                    "editKeywords": "Editar Palavras-chave",
+                    "feedFilters": {
+                        "title": "Filtros do Feed",
+                        "subtitle": "Ocultar vídeos longos, ao vivo, em breve e verticais/estilo Shorts",
+                        "duration": {
+                            "title": "Duração Máxima",
+                            "subtitle": "Ocultar vídeos mais longos que o tempo escolhido",
+                            "off": "Desligado",
+                            "value": "{{minutes}} min"
+                        },
+                        "live": "Ocultar Vídeos ao Vivo",
+                        "upcoming": "Ocultar Em Breve/Estreias",
+                        "vertical": "Ocultar Vídeos Verticais/Estilo Shorts"
+                    },
+                    "resumeLastVideoOnStartup": {
+                        "title": "Retomar Último Vídeo ao Abrir",
+                        "subtitle": "Abre o vídeo não concluído mais recente ao iniciar o app (tem prioridade sobre 'Página Inicial ao Abrir')"
                     }
                 }
             },
@@ -550,6 +569,49 @@
                     "title": "Atualização do TizenTube",
                     "subtitle": "Baixando atualização, aguarde..."
                 }
+            },
+            "audio": {
+                "volumeBoost": {
+                    "title": "Reforço de Volume",
+                    "subtitle": "Ganho extra aplicado ao áudio do vídeo. Um limitador evita distorção. Desligado por padrão.",
+                    "off": "Desligado",
+                    "value": "+{{percent}}%"
+                },
+                "eqPreset": {
+                    "title": "Modo de Equalização",
+                    "subtitle": "Predefinições de graves, clareza de voz e agudos. Pode combinar com os ajustes extras de graves/voz abaixo.",
+                    "options": {
+                        "off": "Desligado",
+                        "music": "Música",
+                        "movie": "Filme",
+                        "voice": "Voz Clara",
+                        "night": "Modo Noturno"
+                    }
+                },
+                "bassBoost": {
+                    "title": "Reforço de Graves",
+                    "subtitle": "Ganho extra de baixas frequências somado ao modo de equalização",
+                    "off": "Desligado",
+                    "value": "+{{db}} dB"
+                },
+                "voiceClarity": {
+                    "title": "Clareza de Voz",
+                    "subtitle": "Ganho extra de voz/diálogos somado ao modo de equalização",
+                    "off": "Desligado",
+                    "value": "+{{db}} dB"
+                }
+            },
+            "theme": {
+                "title": "Temas",
+                "subtitle": "Cores do contêiner de foco e do fundo da rota",
+                "presets": {
+                    "default": "YouTube Escuro",
+                    "black": "Preto Total",
+                    "nightBlue": "Azul Noite",
+                    "purple": "Roxo",
+                    "green": "Verde Floresta",
+                    "crimson": "Carmesim"
+                }
             }
         },
         "ttSettings": {
@@ -580,7 +642,19 @@
             "cancel": "Cancelar",
             "saved": "Salvo: {{value}}"
         },
-        "currentValue": "Atual: {{value}}"
+        "currentValue": "Atual: {{value}}",
+        "bootInfo": {
+            "title": "Diagnóstico de Inicialização",
+            "subtitle": "Tempos e estado da injeção registrados desde o carregamento do mod",
+            "lineState": "readyState: {{state}} · _yttv no início: {{yttv}}",
+            "lineLate": "Injeção tardia: {{late}} · recarga forçada: {{reloaded}}",
+            "lineParse": "Primeira resposta filtrada: {{ms}}",
+            "lineVideo": "Primeiro vídeo reproduzindo: {{ms}}",
+            "lineMenu": "Primeira abertura do menu: {{ms}} · última: {{last}}",
+            "yes": "sim",
+            "no": "não",
+            "skipped": "ignorada"
+        }
     },
     "playlist": {
         "allHidden": "Todos os vídeos desta playlist estão ocultos. Saia da playlist para fechar.",
@@ -721,5 +795,17 @@
             "playlists": "Suas playlists",
             "subscriptions": "Novidades das suas inscrições"
         }
+    },
+    "keywordEditor": {
+        "title": "Palavras-chave Ocultas no Título",
+        "hintList": "OK adiciona ou remove · Voltar fecha",
+        "hintKeyboard": "Setas movem · OK digita · Voltar cancela",
+        "add": "Adicionar palavra",
+        "restore": "Restaurar lista padrão",
+        "space": "Espaço",
+        "deleteKey": "Apagar",
+        "save": "Salvar",
+        "cancel": "Cancelar",
+        "restored": "Lista padrão restaurada"
     }
 }

@@ -53,7 +53,8 @@
                 "remote": "Remote control",
                 "diagnostics": "Diagnostics",
                 "about": "About TizenTube",
-                "shortcuts": "Quick Settings"
+                "shortcuts": "Quick Settings",
+                "audio": "Audio"
             },
             "adBlock": "Ad Block",
             "sponsorblock": {
@@ -513,6 +514,24 @@
                                 "subtitle": "Unwatched videos from your subscriptions page"
                             }
                         }
+                    },
+                    "editKeywords": "Edit Keywords",
+                    "feedFilters": {
+                        "title": "Feed Filters",
+                        "subtitle": "Hide long videos, live, upcoming and vertical/Shorts-style videos",
+                        "duration": {
+                            "title": "Maximum Duration",
+                            "subtitle": "Hide videos longer than the chosen time",
+                            "off": "Off",
+                            "value": "{{minutes}} min"
+                        },
+                        "live": "Hide Live Videos",
+                        "upcoming": "Hide Upcoming/Premieres",
+                        "vertical": "Hide Vertical/Shorts-style Videos"
+                    },
+                    "resumeLastVideoOnStartup": {
+                        "title": "Resume Last Watched Video on Startup",
+                        "subtitle": "Opens the most recent unfinished video when the app starts (takes priority over Launch To on Startup)"
                     }
                 }
             },
@@ -549,6 +568,49 @@
                     "title": "TizenTube Update",
                     "subtitle": "Downloading update, please wait..."
                 }
+            },
+            "audio": {
+                "volumeBoost": {
+                    "title": "Volume Boost",
+                    "subtitle": "Extra gain applied to the video audio. A limiter protects against clipping. Off by default.",
+                    "off": "Off",
+                    "value": "+{{percent}}%"
+                },
+                "eqPreset": {
+                    "title": "Equalization Mode",
+                    "subtitle": "Presets for bass, voice clarity and treble. Combine with the extra bass/voice settings below.",
+                    "options": {
+                        "off": "Off",
+                        "music": "Music",
+                        "movie": "Movie",
+                        "voice": "Voice Clarity",
+                        "night": "Night Mode"
+                    }
+                },
+                "bassBoost": {
+                    "title": "Bass Boost",
+                    "subtitle": "Extra low-frequency boost added on top of the equalization mode",
+                    "off": "Off",
+                    "value": "+{{db}} dB"
+                },
+                "voiceClarity": {
+                    "title": "Voice Clarity",
+                    "subtitle": "Extra voice/dialogue boost added on top of the equalization mode",
+                    "off": "Off",
+                    "value": "+{{db}} dB"
+                }
+            },
+            "theme": {
+                "title": "Theme Presets",
+                "subtitle": "Colors for the focus container and the background route",
+                "presets": {
+                    "default": "YouTube Dark",
+                    "black": "Total Black",
+                    "nightBlue": "Night Blue",
+                    "purple": "Purple",
+                    "green": "Forest Green",
+                    "crimson": "Crimson"
+                }
             }
         },
         "ttSettings": {
@@ -579,7 +641,19 @@
             "cancel": "Cancel",
             "saved": "Saved: {{value}}"
         },
-        "currentValue": "Current: {{value}}"
+        "currentValue": "Current: {{value}}",
+        "bootInfo": {
+            "title": "Startup Diagnostics",
+            "subtitle": "Timings and injection state recorded since the mod loaded",
+            "lineState": "readyState: {{state}} · _yttv at start: {{yttv}}",
+            "lineLate": "Late injection: {{late}} · forced reload: {{reloaded}}",
+            "lineParse": "First filtered response: {{ms}}",
+            "lineVideo": "First video playing: {{ms}}",
+            "lineMenu": "First settings open: {{ms}} · last: {{last}}",
+            "yes": "yes",
+            "no": "no",
+            "skipped": "skipped"
+        }
     },
     "playlist": {
         "allHidden": "All videos in this playlist are hidden. Leave playlist to dismiss.",
@@ -720,5 +794,17 @@
             "playlists": "Your playlists",
             "subscriptions": "New from your subscriptions"
         }
+    },
+    "keywordEditor": {
+        "title": "Hidden Title Keywords",
+        "hintList": "OK adds or removes · Back closes",
+        "hintKeyboard": "Arrows move · OK types · Back cancels",
+        "add": "Add keyword",
+        "restore": "Restore default list",
+        "space": "Space",
+        "deleteKey": "Delete",
+        "save": "Save",
+        "cancel": "Cancel",
+        "restored": "Default list restored"
     }
 }

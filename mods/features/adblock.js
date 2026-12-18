@@ -40,6 +40,8 @@ import { filterBadgedVideos } from './badgedVideoHider.js';
 import { hideViewCountsAndBadges, stripCountsFromItems } from './viewCountHider.js';
 import { addDislikes } from './returnYoutubeDislike.js';
 import { filterByKeyword } from './keywordHider.js';
+import { filterFeedItems } from './feedFilters.js';
+import { markBoot } from './bootTimings.js';
 import { filterHiddenChannels } from './channelHider.js';
 import { filterChannelShelves } from './channelShelfHider.js';
 import { filterMusicShelves } from './musicShelfHider.js';
@@ -649,6 +651,7 @@ function filterContinuationItems(items, pageName, hasContinuation = false, label
   filteredItems = filterBadgedVideos(filteredItems, pageName);
   stripCountsFromItems(filteredItems, pageName);
   filteredItems = filterByKeyword(filteredItems, pageName);
+  filteredItems = filterFeedItems(filteredItems, pageName);
   filteredItems = filterHiddenChannels(filteredItems, pageName);
   // Every all-watched batch keeps its OWN helper. Do not try to reuse a single
   // helper across batches and return [] for the rest — that was tried and it
@@ -783,6 +786,7 @@ function processResponsePayload(payload, detectedPage) {
     grid.items = filterBadgedVideos(grid.items, detectedPage);
     stripCountsFromItems(grid.items, detectedPage);
     grid.items = filterByKeyword(grid.items, detectedPage);
+    grid.items = filterFeedItems(grid.items, detectedPage);
     grid.items = filterHiddenChannels(grid.items, detectedPage);
     if (detectedPage === 'playlists') grid.items = filterHiddenSpecialPlaylistTiles(grid.items);
     addLongPress(grid.items);
@@ -972,6 +976,7 @@ JSON.parse = function () {
   const r = origParse.apply(this, arguments);
   _parseDepth++;
   if (_parseDepth > 1) { _parseDepth--; return r; }
+  markBoot('firstParse');
   // Reported: a lot of buffering, and nothing in the log about it. Everything
   // below runs on the same thread as the player, so how long it takes is worth
   // knowing when a stall is being explained. Only measured while the playback
@@ -1295,6 +1300,7 @@ JSON.parse = function () {
       gridItems = filterBadgedVideos(gridItems, detectedPage);
       stripCountsFromItems(gridItems, detectedPage);
       gridItems = filterByKeyword(gridItems, detectedPage);
+      gridItems = filterFeedItems(gridItems, detectedPage);
       gridItems = filterHiddenChannels(gridItems, detectedPage);
       if (detectedPage === 'playlists') gridItems = filterHiddenSpecialPlaylistTiles(gridItems);
       addLongPress(gridItems);
@@ -1444,6 +1450,7 @@ JSON.parse = function () {
               filteredTabGrid = filterBadgedVideos(filteredTabGrid, tabPage);
               stripCountsFromItems(filteredTabGrid, tabPage);
               filteredTabGrid = filterByKeyword(filteredTabGrid, tabPage);
+              filteredTabGrid = filterFeedItems(filteredTabGrid, tabPage);
               filteredTabGrid = filterHiddenChannels(filteredTabGrid, tabPage);
               if (tabPage === 'playlists') filteredTabGrid = filterHiddenSpecialPlaylistTiles(filteredTabGrid);
               addLongPress(filteredTabGrid);
@@ -1577,6 +1584,10 @@ setTimeout(() => clearInterval(_yttvPatchInterval), 15000);
 function processShelves(shelves, shouldAddPreviews = true, pageHint = null) {
   if (!Array.isArray(shelves)) return;
   const activePage = pageHint || window.__ttLastDetectedPage || detectCurrentPage();
+  const shortsEnabled = configRead('enableShorts');
+  const adBlockOn = configRead('enableAdBlock');
+  const disableEnlarging = configRead('disableEnlargingThumbnails');
+  const shrinkThumbs = configRead('enableShrinkingThumbnails');
   filterHiddenSpecialPlaylistShelves(shelves);
   filterChannelShelves(shelves, activePage);
   filterMusicShelves(shelves, activePage);
@@ -1587,8 +1598,8 @@ function processShelves(shelves, shouldAddPreviews = true, pageHint = null) {
   for (let i = shelves.length - 1; i >= 0; i--) {
     try {
       const shelve = shelves[i];
-      if (!configRead('enableShorts') && isShortsShelf(shelve)) { shelves.splice(i, 1); continue; }
-      if (!configRead('enableShorts') && !shelve?.shelfRenderer) {
+      if (!shortsEnabled && isShortsShelf(shelve)) { shelves.splice(i, 1); continue; }
+      if (!shortsEnabled && !shelve?.shelfRenderer) {
         const allText = collectAllText(shelve).join(' ').toLowerCase();
         if (/\bshorts?\b/i.test(allText)) { shelves.splice(i, 1); continue; }
       }
@@ -1602,7 +1613,7 @@ function processShelves(shelves, shouldAddPreviews = true, pageHint = null) {
       // real content, adSlotRenderer unambiguously means "this whole entry
       // is an ad" — safe to remove outright, same as the existing
       // shorts-shelf removal just above.
-      if (shelve?.adSlotRenderer && configRead('enableAdBlock')) {
+      if (shelve?.adSlotRenderer && adBlockOn) {
         appendFileOnlyLog('shelf.adSlotRenderer.removed', { pageHint: activePage });
         shelves.splice(i, 1);
         continue;
@@ -1628,8 +1639,8 @@ function processShelves(shelves, shouldAddPreviews = true, pageHint = null) {
       // directions, so the two options are independent rather than duplicates.
       if (!shelve.shelfRenderer.tvhtml5Style) shelve.shelfRenderer.tvhtml5Style = { effects: {} };
       if (!shelve.shelfRenderer.tvhtml5Style.effects) shelve.shelfRenderer.tvhtml5Style.effects = {};
-      if (configRead('disableEnlargingThumbnails')) shelve.shelfRenderer.tvhtml5Style.effects.enlarge = false;
-      if (configRead('enableShrinkingThumbnails')) shelve.shelfRenderer.tvhtml5Style.effects.shrink = true;
+      if (disableEnlarging) shelve.shelfRenderer.tvhtml5Style.effects.enlarge = false;
+      if (shrinkThumbs) shelve.shelfRenderer.tvhtml5Style.effects.shrink = true;
 
       let shelfItems = shelve?.shelfRenderer?.content?.horizontalListRenderer?.items;
       if (!Array.isArray(shelfItems)) continue;
@@ -1637,6 +1648,7 @@ function processShelves(shelves, shouldAddPreviews = true, pageHint = null) {
       shelfItems = filterBadgedVideos(shelfItems, activePage);
       stripCountsFromItems(shelfItems, activePage);
       shelfItems = filterByKeyword(shelfItems, activePage);
+      shelfItems = filterFeedItems(shelfItems, activePage);
       shelfItems = filterHiddenChannels(shelfItems, activePage);
       shelve.shelfRenderer.content.horizontalListRenderer.items = shelfItems;
       deArrowify(shelfItems);
@@ -1646,7 +1658,7 @@ function processShelves(shelves, shouldAddPreviews = true, pageHint = null) {
       shelve.shelfRenderer.content.horizontalListRenderer._originalRowSize = shelfItems.length;
       shelve.shelfRenderer.content.horizontalListRenderer.items = hideVideo(shelfItems, activePage);
       normalizeHorizontalListRenderer(shelve.shelfRenderer.content.horizontalListRenderer, `shelf:${activePage}:${i}`);
-      if (!configRead('enableShorts')) {
+      if (!shortsEnabled) {
         if (isShortsShelf(shelve)) { shelves.splice(i, 1); continue; }
         const base = shelve?.richSectionRenderer?.content || shelve;
         if (Array.isArray(base?.shelfRenderer?.content?.horizontalListRenderer?.items)) {
@@ -1767,17 +1779,20 @@ function _deArrowApply(item, isLockup, videoID, title, thumbTimestamp) {
 
 function deArrowify(items) {
   if (!Array.isArray(items)) return;
+  const deArrowOn = configRead('enableDeArrow');
   let applied = 0;
   let queued = 0;
   for (let i = items.length - 1; i >= 0; i--) {
     const item = items[i];
     if (!item || typeof item !== 'object') continue;
     if (item.adSlotRenderer) { items.splice(i, 1); continue; }
+    // DeArrow off (the default on this fork) still removes adSlotRenderer
+    // tiles above, but skips the per-tile lockup/id work entirely.
+    if (!deArrowOn) continue;
     // Search results arrive as lockupViewModel instead of tileRenderer; both
     // are handled, everything else is skipped.
     const isLockup = isLockupVideo(item);
     if (!item?.tileRenderer && !isLockup) continue;
-    if (!configRead('enableDeArrow')) continue;
     const capturedItem = item;
     const videoID = isLockup
       ? String(lockupVideoId(capturedItem) || lockupWatchEndpoint(capturedItem)?.videoId || '')
@@ -1825,12 +1840,14 @@ function deArrowify(items) {
 // ===== hqify =====
 
 function hqify(items) {
+  // HQ thumbnails are off by default here; skip the whole tile loop (the
+  // previous version checked the config once per item).
+  if (!configRead('enableHqThumbnails')) return;
   items.forEach((item, index) => {
     try {
       const isLockup = isLockupVideo(item);
       if (!item.tileRenderer && !isLockup) return;
       if (!isLockup && item.tileRenderer.style !== 'TILE_STYLE_YTLR_DEFAULT') return;
-      if (!configRead('enableHqThumbnails')) return;
       const videoID = isLockup
         ? (lockupVideoId(item) || lockupWatchEndpoint(item)?.videoId)
         : item.tileRenderer.onSelectCommand?.watchEndpoint?.videoId;

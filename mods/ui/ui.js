@@ -1,6 +1,7 @@
 /*global navigate*/
 import '../spatial-navigation-polyfill.js';
 import css from './ui.css';
+import polishCss from './polish.css';
 import { configRead, configWrite } from '../config.js';
 import updateStyle from './theme.js';
 import { showToast } from './ytUI.js';
@@ -10,6 +11,8 @@ import { pipToFullscreen } from '../features/pictureInPicture.js';
 import { noteReload, recentReload, clearReloadNote } from '../features/reloadCoordinator.js';
 import { refreshIfFirstResponseMissed } from '../features/missedFirstResponse.js';
 import { reopenVideoAfterReload } from '../features/resumeOutOfVideo.js';
+import { lastRememberedPosition } from '../features/resumePosition.js';
+import { markBoot } from '../features/bootTimings.js';
 import { openLaunchAction } from '../features/homeBarPreview.js';
 import { appendFileOnlyLog } from '../utils/log.js';
 import getCommandExecutor from './customCommandExecution.js';
@@ -28,6 +31,80 @@ const interval = setInterval(() => {
 
 let keyTimeout = null;
 
+// Startup command helpers: wait for YouTube's command resolver before sending,
+// and for SOFT_RELOAD_PAGE check that a new response came through the JSON.parse
+// hook after it, retrying once. This replaces the single fire-and-forget
+// resolveCommand that could be silently lost when the app was not ready yet
+// (which left the first page unfiltered: ads on Home or before a video until
+// the app was closed and reopened).
+function resolverReady() {
+  try {
+    for (const key in window._yttv) {
+      if (window._yttv[key] && window._yttv[key].instance && typeof window._yttv[key].instance.resolveCommand === 'function') return true;
+    }
+  } catch (_) { }
+  return false;
+}
+
+function sendWhenResolverReady(command, reason) {
+  const startedAt = Date.now();
+  const attempt = () => {
+    if (!resolverReady()) {
+      if (Date.now() - startedAt >= 20000) {
+        appendFileOnlyLog('startup.commandSkipped', { reason, detail: 'noResolver' });
+        return;
+      }
+      setTimeout(attempt, 250);
+      return;
+    }
+    try {
+      if (typeof command === 'function') command();
+      else resolveCommand(command);
+      appendFileOnlyLog('startup.commandSent', { reason, waitedMs: Date.now() - startedAt });
+    } catch (err) {
+      appendFileOnlyLog('startup.commandFailed', { reason, msg: String(err?.message || err) });
+    }
+  };
+  attempt();
+}
+
+function requestStartupRefetch(reason, attemptNo = 1) {
+  const startedAt = Date.now();
+  const fire = () => {
+    const seqBefore = Number(window.__ttParseSeq || 0);
+    try {
+      resolveCommand({ signalAction: { signal: 'SOFT_RELOAD_PAGE' } });
+      appendFileOnlyLog('startup.refetchSent', { reason, attempt: attemptNo, waitedMs: Date.now() - startedAt, seqBefore });
+    } catch (err) {
+      appendFileOnlyLog('startup.refetchFailed', { reason, attempt: attemptNo, msg: String(err?.message || err) });
+      if (attemptNo < 2) setTimeout(() => requestStartupRefetch(reason, attemptNo + 1), 1200);
+      return;
+    }
+    setTimeout(() => {
+      const seqAfter = Number(window.__ttParseSeq || 0);
+      if (seqAfter > seqBefore) {
+        appendFileOnlyLog('startup.refetchSeen', { reason, attempt: attemptNo, newParses: seqAfter - seqBefore });
+        return;
+      }
+      if (attemptNo < 2) {
+        appendFileOnlyLog('startup.refetchRetry', { reason, attempt: attemptNo });
+        requestStartupRefetch(reason, attemptNo + 1);
+      } else {
+        appendFileOnlyLog('startup.refetchUnconfirmed', { reason, attempt: attemptNo });
+      }
+    }, 4000);
+  };
+  const wait = () => {
+    if (resolverReady()) return fire();
+    if (Date.now() - startedAt >= 20000) {
+      appendFileOnlyLog('startup.refetchNoResolver', { reason, attempt: attemptNo });
+      return;
+    }
+    setTimeout(wait, 250);
+  };
+  wait();
+}
+
 
 function mapDesktopColorKey(evt) {
   const code = evt.code || '';
@@ -43,15 +120,18 @@ function mapDesktopColorKey(evt) {
 }
 
 function execute_once_dom_loaded() {
+  markBoot('uiReady');
+  document.addEventListener('playing', () => markBoot('firstPlaying'), { capture: true, once: true });
 
   // Add CSS to head.
 
   const existingStyle = document.querySelector('style[nonce]');
+  const bundledCss = css + polishCss;
   if (existingStyle) {
-    existingStyle.textContent += css;
+    existingStyle.textContent += bundledCss;
   } else {
     const style = document.createElement('style');
-    style.textContent = css;
+    style.textContent = bundledCss;
     document.head.appendChild(style);
   }
 
@@ -234,13 +314,33 @@ function execute_once_dom_loaded() {
 
   // A wake reload during a video went to Home instead; play the video again.
   // See resumeOutOfVideo.js.
-  reopenVideoAfterReload(resolveCommand);
+  const reopenedWake = reopenVideoAfterReload(resolveCommand);
   // Started from a tile on the TV home bar: open what it asked for, and do not
   // let the startup reload below replace it. See homeBarPreview.js.
   const launchedFromTile = openLaunchAction(resolveCommand);
   if (launchedFromTile) appendFileOnlyLog('reload.startup_skipped', { reason: 'homeBarTile' });
 
-  if (!launchedFromTile && configRead('reloadHomeOnStartup')) {
+  let resumeLastHandled = false;
+  if (!launchedFromTile && !reopenedWake && configRead('resumeLastVideoOnStartup')) {
+    try {
+      const last = lastRememberedPosition();
+      if (last && last.videoId) {
+        noteReload('startup_resume_last');
+        sendWhenResolverReady({
+          clickTrackingParams: null,
+          watchEndpoint: { videoId: last.videoId, startTimeSeconds: last.time || 0 }
+        }, 'startup_resume_last');
+        appendFileOnlyLog('startup.resumeLast', { videoId: last.videoId, time: last.time || 0 });
+        resumeLastHandled = true;
+      } else {
+        appendFileOnlyLog('startup.resumeLastEmpty', {});
+      }
+    } catch (err) {
+      appendFileOnlyLog('startup.resumeLastFailed', { msg: String(err?.message || err) });
+    }
+  }
+
+  if (!launchedFromTile && !reopenedWake && !resumeLastHandled && configRead('reloadHomeOnStartup')) {
     // Not after the page has just been reloaded for waking up: the feed is as
     // fresh as this would make it, and doing it anyway is the second of the
     // three reloads reported after powering the TV on.
@@ -250,17 +350,13 @@ function execute_once_dom_loaded() {
       clearReloadNote();
       // The skipped refetch is also what normally replaces a first response
       // parsed before the mod was in place; see missedFirstResponse.js.
-      refreshIfFirstResponseMissed(() => resolveCommand({ signalAction: { signal: 'SOFT_RELOAD_PAGE' } }));
+      refreshIfFirstResponseMissed(() => requestStartupRefetch('first_response_missed'));
     } else if (configRead('launchToOnStartup')) {
       noteReload('startup_launch_to');
-      resolveCommand(JSON.parse(configRead('launchToOnStartup')));
+      sendWhenResolverReady(JSON.parse(configRead('launchToOnStartup')), 'startup_launch_to');
     } else {
       noteReload('startup_home');
-      resolveCommand({
-        signalAction: {
-          signal: 'SOFT_RELOAD_PAGE'
-        }
-      });
+      requestStartupRefetch('startup_home');
     }
   }
 

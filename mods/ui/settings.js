@@ -7,6 +7,42 @@ import { getStandaloneVersion, moduleVersion } from '../version.js';
 import { remoteAccessSubtitle, isStandalonePage } from '../features/remoteAccess.js';
 import { stopTimerSubtitle } from '../features/stopTimer.js';
 import { getCodecSupport } from '../features/codecPolicy.js';
+import { noteSettingsOpen, getBootTimings } from '../features/bootTimings.js';
+
+const lazyOptionLists = new Map();
+let lazyOptionSeq = 0;
+
+// Submenu option arrays in the tree below are `options: () => [...]` thunks.
+// Plain functions must not travel inside the command objects handed to
+// YouTube's modal, so each thunk is registered here and the command carries
+// only an optionsKey string; optionShow materializes the list on demand (the
+// submenu is built only when it is actually opened).
+function registerLazyOptions(thunk) {
+    const key = 'lazy-' + (++lazyOptionSeq);
+    lazyOptionLists.set(key, () => materializeOptionList(thunk()));
+    return key;
+}
+
+function materializeOptionList(list) {
+    if (!Array.isArray(list)) return list;
+    return list.map((option) => {
+        if (!option || typeof option !== 'object' || Array.isArray(option)) return option;
+        if (typeof option.options === 'function') {
+            const key = registerLazyOptions(option.options);
+            return { ...option, options: null, optionsKey: key };
+        }
+        return option;
+    });
+}
+
+const THEME_PRESETS = [
+    { key: 'default', focus: '#0f0f0f', route: '#0f0f0f' },
+    { key: 'black', focus: '#000000', route: '#000000' },
+    { key: 'nightBlue', focus: '#10243a', route: '#0b1622' },
+    { key: 'purple', focus: '#2a1740', route: '#180e24' },
+    { key: 'green', focus: '#10301f', route: '#0a1f14' },
+    { key: 'crimson', focus: '#3a1010', route: '#220a0a' },
+];
 
 const qrcodes = {};
 
@@ -60,7 +96,59 @@ function timeAmountLabel(seconds) {
     return t(seconds === 1 ? 'settings.options.time.second' : 'settings.options.time.seconds', { count: seconds });
 }
 
+function audioVolumeLabel(value) {
+    const percent = Math.round((Number(value) || 0) * 100);
+    return percent > 0
+        ? t('settings.options.audio.volumeBoost.value', { percent })
+        : t('settings.options.audio.volumeBoost.off');
+}
+
+function audioPresetLabel(value) {
+    return t('settings.options.audio.eqPreset.options.' + (value || 'off'));
+}
+
+function audioBassLabel(value) {
+    const db = Number(value) || 0;
+    return db ? t('settings.options.audio.bassBoost.value', { db }) : t('settings.options.audio.bassBoost.off');
+}
+
+function audioVoiceLabel(value) {
+    const db = Number(value) || 0;
+    return db ? t('settings.options.audio.voiceClarity.value', { db }) : t('settings.options.audio.voiceClarity.off');
+}
+
+function feedDurationLabel(value) {
+    const minutes = Number(value) || 0;
+    return minutes ? t('settings.options.uiSettings.options.feedFilters.duration.value', { minutes }) : t('settings.options.uiSettings.options.feedFilters.duration.off');
+}
+
+function bootMs(value) {
+    return (typeof value === 'number' && isFinite(value)) ? `${Math.round(value)} ms` : '—';
+}
+
+function bootInfoLines() {
+    const tms = getBootTimings();
+    const marks = tms.marks || {};
+    const yes = t('settings.bootInfo.yes');
+    const no = t('settings.bootInfo.no');
+    return [
+        t('settings.bootInfo.lineState', { state: tms.readyState, yttv: tms.yttvAtStart ? yes : no }),
+        t('settings.bootInfo.lineLate', {
+            late: tms.lateBoot ? yes : no,
+            reloaded: (tms.lateBootReloaded ? yes : no) + (tms.lateBootReloadSkipped ? ` (${t('settings.bootInfo.skipped')})` : '')
+        }),
+        t('settings.bootInfo.lineParse', { ms: bootMs(marks.firstParse) }),
+        t('settings.bootInfo.lineVideo', { ms: bootMs(marks.firstPlaying) }),
+        t('settings.bootInfo.lineMenu', {
+            ms: bootMs(marks.firstSettingsOpen),
+            last: (typeof tms.settingsOpenLastMs === 'number' ? `${Math.round(tms.settingsOpenLastMs)} ms` : '—')
+        }),
+    ];
+}
+
 export default function modernUI(update, parameters) {
+    const _buildStart = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+    lazyOptionLists.clear();
     const standaloneVersion = getStandaloneVersion();
     const versionText = standaloneVersion
         ? t('settings.ttSettings.versionInfo.standalone', { standaloneVersion, moduleVersion })
@@ -73,7 +161,7 @@ export default function modernUI(update, parameters) {
             value: null,
             menuId: 'tt-group-shortcuts',
             menuHeader: t('settings.options.groups.shortcuts'),
-            options: [
+            options: () => [
                 {
                     name: t('settings.options.adBlock'),
                     icon: 'DOLLAR_SIGN',
@@ -113,7 +201,7 @@ export default function modernUI(update, parameters) {
             value: null,
             menuId: 'tt-group-ads',
             menuHeader: t('settings.options.groups.ads'),
-            options: [
+            options: () => [
                 {
                     name: t('settings.options.adBlock'),
                     icon: 'DOLLAR_SIGN',
@@ -133,7 +221,7 @@ export default function modernUI(update, parameters) {
                         title: t('settings.options.sponsorblock.title'),
                         subtitle: 'https://sponsor.ajay.app/'
                     },
-                    options: [
+                    options: () => [
                         {
                             name: t('settings.options.sponsorblock.options.enableSB'),
                             icon: 'MONEY_HAND',
@@ -145,7 +233,7 @@ export default function modernUI(update, parameters) {
                             value: null,
                             arrayToEdit: 'sponsorBlockManualSkips',
                             menuId: 'tt-sponsorblock-manual-segment-skip',
-                            options: [
+                            options: () => [
                                 {
                                     name: t('settings.options.sponsorblock.options.categories.sponsor'),
                                     icon: 'MONEY_HEART',
@@ -187,7 +275,7 @@ export default function modernUI(update, parameters) {
                             icon: 'SETTINGS',
                             value: null,
                             menuId: 'tt-sponsorblock-segments',
-                            options: [
+                            options: () => [
                                 {
                                     name: t('settings.options.sponsorblock.options.categories.sponsor'),
                                     icon: 'MONEY_HEART',
@@ -243,7 +331,7 @@ export default function modernUI(update, parameters) {
             value: null,
             menuId: 'tt-group-playback',
             menuHeader: t('settings.options.groups.playback'),
-            options: [
+            options: () => [
                 {
                     name: t('stopTimer.title'),
                     subtitle: stopTimerSubtitle,
@@ -267,7 +355,7 @@ export default function modernUI(update, parameters) {
                     value: null,
                     menuId: 'tt-group-playback-quality',
                     menuHeader: t('settings.options.groups.playbackQuality'),
-                    options: [
+                    options: () => [
                         {
                             name: t('settings.options.videoPlayer.options.preferredVideoQuality.title'),
                             icon: 'VIDEO_QUALITY',
@@ -332,7 +420,7 @@ export default function modernUI(update, parameters) {
                                 title: t('settings.options.videoPlayer.options.spoofViewport.title'),
                                 subtitle: t('settings.options.videoPlayer.options.spoofViewport.subtitle')
                             },
-                            options: [
+                            options: () => [
                                 { name: t('settings.options.videoPlayer.options.spoofViewport.disabled'), key: 'spoofViewport', value: 'disabled' },
                                 { name: '2160p (4K)', key: 'spoofViewport', value: '2160p' },
                                 { name: '1440p (2K)', key: 'spoofViewport', value: '1440p' },
@@ -353,7 +441,7 @@ export default function modernUI(update, parameters) {
                                 title: t('settings.options.videoPlayer.options.afrPauseDuration.title'),
                                 subtitle: t('settings.options.videoPlayer.options.afrPauseDuration.subtitle')
                             },
-                            options: [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5].map((seconds) => {
+                            options: () => [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5].map((seconds) => {
                                 return {
                                     name: t(seconds === 1 ? 'settings.options.time.second' : 'settings.options.time.seconds', { count: seconds }),
                                     key: 'autoFrameRatePauseVideoFor',
@@ -369,7 +457,7 @@ export default function modernUI(update, parameters) {
                     value: null,
                     menuId: 'tt-group-playback-controls',
                     menuHeader: t('settings.options.groups.playbackControls'),
-                    options: [
+                    options: () => [
                         {
                             name: t('settings.options.videoPlayer.options.resumeFix'),
                             subtitle: t('settings.options.videoPlayer.options.resumeFixSubtitle'),
@@ -385,7 +473,7 @@ export default function modernUI(update, parameters) {
                                 title: t('settings.options.videoPlayer.options.instantSeek.title'),
                                 subtitle: t('settings.options.videoPlayer.options.instantSeek.subtitle')
                             },
-                            options: [
+                            options: () => [
                                 {
                                     name: t('settings.options.videoPlayer.options.instantSeek.options.enable'),
                                     icon: 'SKIP_NEXT',
@@ -401,7 +489,7 @@ export default function modernUI(update, parameters) {
                                         title: t('settings.options.videoPlayer.options.instantSeek.options.delay.title'),
                                         subtitle: t('settings.options.videoPlayer.options.instantSeek.options.delay.subtitle')
                                     },
-                                    options: [250, 500, 750, 1000, 1500].map((ms) => {
+                                    options: () => [250, 500, 750, 1000, 1500].map((ms) => {
                                         return {
                                             name: t('settings.options.videoPlayer.options.instantSeek.options.delay.value', { ms }),
                                             key: 'instantSeekDelayMs',
@@ -421,7 +509,7 @@ export default function modernUI(update, parameters) {
                                 title: t('settings.options.videoPlayer.options.speedSettings.title'),
                                 subtitle: t('settings.options.videoPlayer.options.speedSettings.subtitle')
                             },
-                            options: [0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.35, 0.4, 0.45, 0.5].map((increment) => {
+                            options: () => [0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.35, 0.4, 0.45, 0.5].map((increment) => {
                                 return {
                                     name: `${increment}x`,
                                     key: 'speedSettingsIncrement',
@@ -445,7 +533,7 @@ export default function modernUI(update, parameters) {
                     icon: 'SETTINGS',
                     value: null,
                     menuId: 'tt-video-player-ui-patching',
-                    options: [
+                    options: () => [
                         {
                             name: t('settings.options.videoPlayer.options.patching.options.enableVPUIPatching'),
                             icon: 'SETTINGS',
@@ -500,7 +588,7 @@ export default function modernUI(update, parameters) {
                                 title: t('settings.options.videoPlayer.options.hidePlayerButtons.title'),
                                 subtitle: t('settings.options.videoPlayer.options.hidePlayerButtons.subtitle')
                             },
-                            options: [
+                            options: () => [
                                 {
                                     name: t('settings.options.videoPlayer.options.hidePlayerButtons.options.join'),
                                     icon: 'MONEY_HAND',
@@ -576,7 +664,7 @@ export default function modernUI(update, parameters) {
                         title: t('settings.options.videoPlayer.options.performance.title'),
                         subtitle: t('settings.options.videoPlayer.options.performance.subtitle')
                     },
-                    options: [
+                    options: () => [
                         {
                             name: t('settings.options.videoPlayer.options.performance.adaptiveQuality.title'),
                             subtitle: t('settings.options.videoPlayer.options.performance.adaptiveQuality.subtitle'),
@@ -601,7 +689,7 @@ export default function modernUI(update, parameters) {
                     name: t('settings.options.subtitles.title'),
                     icon: 'TRANSLATE',
                     value: null,
-                    options: [
+                    options: () => [
                         {
                             name: t('settings.options.subtitles.options.showLocalSubtitle'),
                             value: 'enableShowUserLanguage'
@@ -633,18 +721,97 @@ export default function modernUI(update, parameters) {
             ]
         },
         {
+            name: t('settings.options.groups.audio'),
+            icon: 'YOUTUBE_MUSIC',
+            value: null,
+            menuId: 'tt-group-audio',
+            menuHeader: t('settings.options.groups.audio'),
+            options: () => [
+                {
+                    name: t('settings.options.audio.volumeBoost.title'),
+                    subtitle: currentValueSubtitle(() => audioVolumeLabel(configRead('audioVolumeBoost'))),
+                    icon: 'PLAY_CIRCLE',
+                    value: null,
+                    menuId: 'tt-audio-volume-boost',
+                    menuHeader: {
+                        title: t('settings.options.audio.volumeBoost.title'),
+                        subtitle: t('settings.options.audio.volumeBoost.subtitle')
+                    },
+                    options: () => [0, 0.5, 1, 1.5, 2].map((value) => ({
+                        name: value === 0
+                            ? t('settings.options.audio.volumeBoost.off')
+                            : t('settings.options.audio.volumeBoost.value', { percent: Math.round(value * 100) }),
+                        key: 'audioVolumeBoost',
+                        value
+                    }))
+                },
+                {
+                    name: t('settings.options.audio.eqPreset.title'),
+                    subtitle: currentValueSubtitle(() => audioPresetLabel(configRead('audioEqPreset'))),
+                    icon: 'YOUTUBE_MUSIC',
+                    value: null,
+                    menuId: 'tt-audio-eq-preset',
+                    menuHeader: {
+                        title: t('settings.options.audio.eqPreset.title'),
+                        subtitle: t('settings.options.audio.eqPreset.subtitle')
+                    },
+                    options: () => ['off', 'music', 'movie', 'voice', 'night'].map((preset) => ({
+                        name: t('settings.options.audio.eqPreset.options.' + preset),
+                        key: 'audioEqPreset',
+                        value: preset
+                    }))
+                },
+                {
+                    name: t('settings.options.audio.bassBoost.title'),
+                    subtitle: currentValueSubtitle(() => audioBassLabel(configRead('audioBassBoostDb'))),
+                    icon: 'PLAY_CIRCLE',
+                    value: null,
+                    menuId: 'tt-audio-bass-boost',
+                    menuHeader: {
+                        title: t('settings.options.audio.bassBoost.title'),
+                        subtitle: t('settings.options.audio.bassBoost.subtitle')
+                    },
+                    options: () => [0, 2, 4, 6].map((db) => ({
+                        name: db === 0
+                            ? t('settings.options.audio.bassBoost.off')
+                            : t('settings.options.audio.bassBoost.value', { db }),
+                        key: 'audioBassBoostDb',
+                        value: db
+                    }))
+                },
+                {
+                    name: t('settings.options.audio.voiceClarity.title'),
+                    subtitle: currentValueSubtitle(() => audioVoiceLabel(configRead('audioVoiceClarityDb'))),
+                    icon: 'PLAY_CIRCLE',
+                    value: null,
+                    menuId: 'tt-audio-voice-clarity',
+                    menuHeader: {
+                        title: t('settings.options.audio.voiceClarity.title'),
+                        subtitle: t('settings.options.audio.voiceClarity.subtitle')
+                    },
+                    options: () => [0, 2, 4, 6].map((db) => ({
+                        name: db === 0
+                            ? t('settings.options.audio.voiceClarity.off')
+                            : t('settings.options.audio.voiceClarity.value', { db }),
+                        key: 'audioVoiceClarityDb',
+                        value: db
+                    }))
+                }
+            ]
+        },
+        {
             name: t('settings.options.groups.filters'),
             icon: 'VISIBILITY_OFF',
             value: null,
             menuId: 'tt-group-filters',
             menuHeader: t('settings.options.groups.filters'),
-            options: [
+            options: () => [
                 {
                     name: t('settings.options.uiSettings.options.hideWatchedVideos.title'),
                     icon: 'VISIBILITY_OFF',
                     value: null,
                     menuId: 'tt-hide-watched-videos-settings',
-                    options: [
+                    options: () => [
                         {
                             name: t('settings.options.uiSettings.options.hideWatchedVideos.options.enableHideWatchedVideos'),
                             icon: 'VISIBILITY_OFF',
@@ -664,7 +831,7 @@ export default function modernUI(update, parameters) {
                                 title: t('settings.options.uiSettings.options.hideWatchedVideos.options.watchedVideosThreshold.title'),
                                 subtitle: t('settings.options.uiSettings.options.hideWatchedVideos.options.watchedVideosThreshold.subtitle')
                             },
-                            options: [0, 5, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100].map((percent) => {
+                            options: () => [0, 5, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100].map((percent) => {
                                 return {
                                     name: `${percent}%`,
                                     key: 'hideWatchedVideosThreshold',
@@ -677,7 +844,7 @@ export default function modernUI(update, parameters) {
                             value: null,
                             arrayToEdit: 'hideWatchedVideosPages',
                             menuId: 'tt-hide-watched-videos-pages',
-                            options: [
+                            options: () => [
                                 { name: t('settings.options.uiSettings.options.hideWatchedVideos.options.pages.search'), icon: 'SEARCH', value: 'search' },
                                 { name: t('settings.options.uiSettings.options.hideWatchedVideos.options.pages.home'), icon: 'WHAT_TO_WATCH', value: 'home' },
                                 { name: t('settings.options.uiSettings.options.hideWatchedVideos.options.pages.music'), icon: 'YOUTUBE_MUSIC', value: 'music' },
@@ -709,12 +876,57 @@ export default function modernUI(update, parameters) {
                     value: 'enableShorts'
                 },
                 {
+                    name: t('settings.options.uiSettings.options.feedFilters.title'),
+                    icon: 'VISIBILITY_OFF',
+                    value: null,
+                    menuId: 'tt-group-feed-filters',
+                    menuHeader: {
+                        title: t('settings.options.uiSettings.options.feedFilters.title'),
+                        subtitle: t('settings.options.uiSettings.options.feedFilters.subtitle')
+                    },
+                    options: () => [
+                        {
+                            name: t('settings.options.uiSettings.options.feedFilters.duration.title'),
+                            subtitle: currentValueSubtitle(() => feedDurationLabel(configRead('hideVideosLongerThanMin'))),
+                            icon: 'TIMER',
+                            value: null,
+                            menuId: 'tt-feed-duration',
+                            menuHeader: {
+                                title: t('settings.options.uiSettings.options.feedFilters.duration.title'),
+                                subtitle: t('settings.options.uiSettings.options.feedFilters.duration.subtitle')
+                            },
+                            options: () => [0, 30, 60, 120, 180].map((minutes) => ({
+                                name: minutes === 0
+                                    ? t('settings.options.uiSettings.options.feedFilters.duration.off')
+                                    : t('settings.options.uiSettings.options.feedFilters.duration.value', { minutes }),
+                                key: 'hideVideosLongerThanMin',
+                                value: minutes
+                            }))
+                        },
+                        {
+                            name: t('settings.options.uiSettings.options.feedFilters.live'),
+                            icon: 'LIVE',
+                            value: 'hideLiveVideos'
+                        },
+                        {
+                            name: t('settings.options.uiSettings.options.feedFilters.upcoming'),
+                            icon: 'TIMER',
+                            value: 'hideUpcomingVideos'
+                        },
+                        {
+                            name: t('settings.options.uiSettings.options.feedFilters.vertical'),
+                            icon: 'SLOW_MOTION_VIDEO',
+                            value: 'hideVerticalVideos'
+                        }
+                    ]
+                },
+                {
                     name: t('settings.options.groups.videoTypes'),
                     icon: 'PRIVACY_UNLISTED',
                     value: null,
                     menuId: 'tt-group-video-types',
                     menuHeader: t('settings.options.groups.videoTypes'),
-                    options: [
+                    options: () => [
                         {
                             name: t('settings.options.uiSettings.options.hideMembersOnlyVideos'),
                             icon: null,
@@ -739,6 +951,13 @@ export default function modernUI(update, parameters) {
                             name: t('settings.options.uiSettings.options.keywordHider'),
                             icon: null,
                             value: 'enableKeywordHider'
+                        },
+                        {
+                            name: t('settings.options.uiSettings.options.editKeywords'),
+                            icon: 'TEXT_BOX',
+                            customAction: {
+                                action: 'SHOW_KEYWORD_EDITOR'
+                            }
                         }
                     ]
                 },
@@ -748,7 +967,7 @@ export default function modernUI(update, parameters) {
                     value: null,
                     menuId: 'tt-group-channels',
                     menuHeader: t('settings.options.groups.channels'),
-                    options: [
+                    options: () => [
                         {
                             name: t('settings.options.uiSettings.options.hiddenChannels.title'),
                             icon: 'PERSON',
@@ -777,7 +996,7 @@ export default function modernUI(update, parameters) {
                     value: null,
                     menuId: 'tt-group-shelves',
                     menuHeader: t('settings.options.groups.shelves'),
-                    options: [
+                    options: () => [
                         {
                             name: t('settings.options.uiSettings.options.hideAggregateShelf'),
                             icon: null,
@@ -813,14 +1032,14 @@ export default function modernUI(update, parameters) {
                             icon: 'VISIBILITY_OFF',
                             value: null,
                             menuId: 'tt-hidden-special-playlists',
-                            options: [
+                            options: () => [
                                 {
                                     name: t('settings.options.uiSettings.options.hiddenPlaylists.shelves.title'),
                                     icon: 'TAB_LIBRARY',
                                     value: null,
                                     arrayToEdit: 'hiddenSpecialPlaylistShelves',
                                     menuId: 'tt-hidden-special-playlist-shelves',
-                                    options: [
+                                    options: () => [
                                         { name: t('settings.options.uiSettings.options.hiddenPlaylists.options.likedVideos'), icon: 'STAR', value: 'LL' },
                                         { name: t('settings.options.uiSettings.options.hiddenPlaylists.options.watchLater'), icon: 'PLAY_CIRCLE', value: 'WL' }
                                     ]
@@ -831,7 +1050,7 @@ export default function modernUI(update, parameters) {
                                     value: null,
                                     arrayToEdit: 'hiddenSpecialPlaylistTiles',
                                     menuId: 'tt-hidden-special-playlist-tiles',
-                                    options: [
+                                    options: () => [
                                         { name: t('settings.options.uiSettings.options.hiddenPlaylists.options.likedVideos'), icon: 'STAR', value: 'LL' },
                                         { name: t('settings.options.uiSettings.options.hiddenPlaylists.options.watchLater'), icon: 'PLAY_CIRCLE', value: 'WL' }
                                     ]
@@ -848,14 +1067,14 @@ export default function modernUI(update, parameters) {
             value: null,
             menuId: 'tt-group-appearance',
             menuHeader: t('settings.options.groups.appearance'),
-            options: [
+            options: () => [
                 {
                     name: t('settings.options.groups.thumbnails'),
                     icon: 'VIDEO_QUALITY',
                     value: null,
                     menuId: 'tt-group-thumbnails',
                     menuHeader: t('settings.options.groups.thumbnails'),
-                    options: [
+                    options: () => [
                         {
                             name: t('settings.options.misc.options.hqThumbnails'),
                             icon: 'VIDEO_QUALITY',
@@ -883,7 +1102,7 @@ export default function modernUI(update, parameters) {
                                 title: t('settings.options.dearrow.title'),
                                 subtitle: 'https://dearrow.ajay.app/'
                             },
-                            options: [
+                            options: () => [
                                 {
                                     name: t('settings.options.dearrow.options.enableDA'),
 
@@ -905,7 +1124,7 @@ export default function modernUI(update, parameters) {
                     value: null,
                     menuId: 'tt-group-tile-info',
                     menuHeader: t('settings.options.groups.tileInfo'),
-                    options: [
+                    options: () => [
                         {
                             name: t('settings.options.uiSettings.options.hideViewCounts'),
                             icon: null,
@@ -932,7 +1151,7 @@ export default function modernUI(update, parameters) {
                         title: t('settings.options.uiSettings.options.clock.title'),
                         subtitle: t('settings.options.uiSettings.options.clock.subtitle')
                     },
-                    options: [
+                    options: () => [
                         {
                             name: t('settings.options.uiSettings.options.clock.options.enableClock'),
                             icon: 'TIMER',
@@ -960,7 +1179,7 @@ export default function modernUI(update, parameters) {
                     icon: 'EYE_OFF',
                     value: null,
                     menuId: 'tt-screen-dimming-settings',
-                    options: [
+                    options: () => [
                         {
                             name: t('settings.options.uiSettings.options.screenDimming.options.enableScreenDimming'),
                             icon: 'EYE_OFF',
@@ -976,7 +1195,7 @@ export default function modernUI(update, parameters) {
                                 title: t('settings.options.uiSettings.options.screenDimming.options.dimmingTimeout.title'),
                                 subtitle: t('settings.options.uiSettings.options.screenDimming.options.dimmingTimeout.subtitle')
                             },
-                            options: [10, 20, 30, 60, 120, 180, 240, 300].map((seconds) => {
+                            options: () => [10, 20, 30, 60, 120, 180, 240, 300].map((seconds) => {
                                 const title = seconds >= 60 ? t(`settings.options.time.minute${seconds / 60 > 1 ? 's' : ''}`, { count: seconds / 60 }) : t('settings.options.time.seconds', { count: seconds });
                                 return {
                                     name: title,
@@ -995,7 +1214,7 @@ export default function modernUI(update, parameters) {
                                 title: t('settings.options.uiSettings.options.screenDimming.options.dimmingOpacity.title'),
                                 subtitle: t('settings.options.uiSettings.options.screenDimming.options.dimmingOpacity.subtitle')
                             },
-                            options: [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0].map((opacity) => {
+                            options: () => [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0].map((opacity) => {
                                 return {
                                     name: `${Math.round(opacity * 100)}%`,
                                     key: 'dimmingOpacity',
@@ -1004,6 +1223,24 @@ export default function modernUI(update, parameters) {
                             })
                         }
                     ]
+                },
+                {
+                    name: t('settings.options.theme.title'),
+                    subtitle: currentValueSubtitle(() => `${configRead('focusContainerColor')} · ${configRead('routeColor')}`),
+                    icon: 'TV',
+                    value: null,
+                    menuId: 'tt-theme-presets',
+                    menuHeader: {
+                        title: t('settings.options.theme.title'),
+                        subtitle: t('settings.options.theme.subtitle')
+                    },
+                    options: THEME_PRESETS.map((preset) => ({
+                        name: t('settings.options.theme.presets.' + preset.key),
+                        customAction: {
+                            action: 'SET_THEME',
+                            parameters: { focus: preset.focus, route: preset.route }
+                        }
+                    }))
                 },
                 {
                     name: t('settings.options.misc.options.fixUI'),
@@ -1024,7 +1261,7 @@ export default function modernUI(update, parameters) {
             value: null,
             menuId: 'tt-group-navigation',
             menuHeader: t('settings.options.groups.navigation'),
-            options: [
+            options: () => [
                 configRead('enableRecentSearches') ? {
                     name: t('recentSearches.title'),
                     icon: 'SEARCH',
@@ -1047,7 +1284,7 @@ export default function modernUI(update, parameters) {
                     value: null,
                     menuId: 'tt-group-sidebar',
                     menuHeader: t('settings.options.groups.sidebar'),
-                    options: [
+                    options: () => [
                         {
                             // The list of entries is now built from the live /guide
                             // response instead of a hardcoded set of icon names, so it
@@ -1104,7 +1341,7 @@ export default function modernUI(update, parameters) {
                     value: null,
                     menuId: 'tt-group-startup',
                     menuHeader: t('settings.options.groups.startup'),
-                    options: [
+                    options: () => [
                         {
                             name: t('settings.options.uiSettings.options.launchToOnStartup.title'),
                             icon: 'TV',
@@ -1114,7 +1351,7 @@ export default function modernUI(update, parameters) {
                                 title: t('settings.options.uiSettings.options.launchToOnStartup.title'),
                                 subtitle: t('settings.options.uiSettings.options.launchToOnStartup.subtitle')
                             },
-                            options: [
+                            options: () => [
                                 { name: t('settings.options.uiSettings.options.nav.search'), icon: 'SEARCH', key: 'launchToOnStartup', value: JSON.stringify({ searchEndpoint: { query: '' } }) },
                                 { name: t('settings.options.uiSettings.options.nav.home'), icon: 'WHAT_TO_WATCH', key: 'launchToOnStartup', value: JSON.stringify({ browseEndpoint: { browseId: 'FEtopics' } }) },
                                 { name: t('settings.options.uiSettings.options.nav.sports'), icon: 'TROPHY', key: 'launchToOnStartup', value: JSON.stringify({ browseEndpoint: { browseId: 'FEtopics_sports' } }) },
@@ -1128,6 +1365,12 @@ export default function modernUI(update, parameters) {
                                 { name: t('settings.options.uiSettings.options.nav.library'), icon: 'TAB_LIBRARY', key: 'launchToOnStartup', value: JSON.stringify({ browseEndpoint: { browseId: 'FElibrary' } }) },
                                 { name: t('settings.options.uiSettings.options.nav.more'), icon: 'TAB_MORE', key: 'launchToOnStartup', value: JSON.stringify({ browseEndpoint: { browseId: 'FEtopics_more' } }) }
                             ]
+                        },
+                        {
+                            name: t('settings.options.uiSettings.options.resumeLastVideoOnStartup.title'),
+                            subtitle: t('settings.options.uiSettings.options.resumeLastVideoOnStartup.subtitle'),
+                            icon: 'PLAY_CIRCLE',
+                            value: 'resumeLastVideoOnStartup'
                         },
                         {
                             name: t('settings.options.misc.options.reloadHomeOnStartup'),
@@ -1150,7 +1393,7 @@ export default function modernUI(update, parameters) {
                             icon: 'ACCOUNT_CIRCLE',
                             menuId: 'tt-whos-watching-menu-settings',
                             value: null,
-                            options: [
+                            options: () => [
                                 {
                                     name: t('settings.options.misc.options.whosWatching.options.enableWW'),
                                     value: 'enableWhoIsWatchingMenu'
@@ -1178,7 +1421,7 @@ export default function modernUI(update, parameters) {
                         title: t('settings.options.uiSettings.options.homeBarPreview.title'),
                         subtitle: t('settings.options.uiSettings.options.homeBarPreview.subtitle')
                     },
-                    options: [
+                    options: () => [
                         {
                             name: t('settings.options.uiSettings.options.homeBarPreview.options.enable'),
                             icon: 'TV',
@@ -1193,7 +1436,7 @@ export default function modernUI(update, parameters) {
                                 title: t('settings.options.uiSettings.options.homeBarPreview.options.history.title'),
                                 subtitle: t('settings.options.uiSettings.options.homeBarPreview.options.history.subtitle')
                             },
-                            options: [0, 1, 2, 3, 5].map((n) => {
+                            options: () => [0, 1, 2, 3, 5].map((n) => {
                                 return {
                                     name: n === 0 ? t('settings.options.uiSettings.options.homeBarPreview.off') : String(n),
                                     key: 'homeBarPreviewHistoryCount',
@@ -1210,7 +1453,7 @@ export default function modernUI(update, parameters) {
                                 title: t('settings.options.uiSettings.options.homeBarPreview.options.playlists.title'),
                                 subtitle: t('settings.options.uiSettings.options.homeBarPreview.options.playlists.subtitle')
                             },
-                            options: [0, 1, 2, 3, 4, 5].map((n) => {
+                            options: () => [0, 1, 2, 3, 4, 5].map((n) => {
                                 return {
                                     name: n === 0 ? t('settings.options.uiSettings.options.homeBarPreview.off') : String(n),
                                     key: 'homeBarPreviewPlaylistCount',
@@ -1227,7 +1470,7 @@ export default function modernUI(update, parameters) {
                                 title: t('settings.options.uiSettings.options.homeBarPreview.options.subscriptions.title'),
                                 subtitle: t('settings.options.uiSettings.options.homeBarPreview.options.subscriptions.subtitle')
                             },
-                            options: [0, 2, 4, 6, 8, 10].map((n) => {
+                            options: () => [0, 2, 4, 6, 8, 10].map((n) => {
                                 return {
                                     name: n === 0 ? t('settings.options.uiSettings.options.homeBarPreview.off') : String(n),
                                     key: 'homeBarPreviewSubscriptionCount',
@@ -1245,14 +1488,14 @@ export default function modernUI(update, parameters) {
             value: null,
             menuId: 'tt-group-remote',
             menuHeader: t('settings.options.groups.remote'),
-            options: [
+            options: () => [
                 {
                     // Its own menu: the long-press rows belong together.
                     name: t('settings.options.misc.options.longPressMenu.title'),
                     icon: 'PRIVACY_UNLISTED',
                     menuId: 'tt-long-press-menu-settings',
                     value: null,
-                    options: [
+                    options: () => [
                         {
                             name: t('settings.options.misc.options.longPress'),
                             value: 'enableLongPress'
@@ -1318,7 +1561,7 @@ export default function modernUI(update, parameters) {
             value: null,
             menuId: 'tt-group-diagnostics',
             menuHeader: t('settings.options.groups.diagnostics'),
-            options: [
+            options: () => [
                 {
                     // Reported: the three outputs and the three options that apply
                     // to all of them sat side by side under Sonstiges, and the
@@ -1330,13 +1573,13 @@ export default function modernUI(update, parameters) {
                     icon: 'TEXT_BOX',
                     value: null,
                     menuId: 'tt-logging-settings',
-                    options: [
+                    options: () => [
                         {
                             name: t('settings.options.misc.options.debugConsole.title'),
                             icon: 'BUG_REPORT',
                             value: null,
                             menuId: 'tt-debug-console-settings',
-                            options: [
+                            options: () => [
                                 {
                                     name: t('settings.options.misc.options.debugConsole.enable'),
                                     icon: 'BUG_REPORT',
@@ -1351,7 +1594,7 @@ export default function modernUI(update, parameters) {
                                     name: t('settings.options.misc.options.debugConsole.position'),
                                     value: null,
                                     menuId: 'tt-debug-console-position',
-                                    options: [
+                                    options: () => [
                                         { name: t('settings.options.misc.options.debugConsole.positions.topLeft'), key: 'debugConsolePosition', value: 'top-left' },
                                         { name: t('settings.options.misc.options.debugConsole.positions.topRight'), key: 'debugConsolePosition', value: 'top-right' },
                                         { name: t('settings.options.misc.options.debugConsole.positions.bottomLeft'), key: 'debugConsolePosition', value: 'bottom-left' },
@@ -1363,7 +1606,7 @@ export default function modernUI(update, parameters) {
                                     name: t('settings.options.misc.options.debugConsole.height'),
                                     value: null,
                                     menuId: 'tt-debug-console-height',
-                                    options: [300, 400, 500, 600, 700, 800, 1054].map((height) => {
+                                    options: () => [300, 400, 500, 600, 700, 800, 1054].map((height) => {
                                         return {
                                             name: `${height}px`,
                                             key: 'debugConsoleHeight',
@@ -1382,7 +1625,7 @@ export default function modernUI(update, parameters) {
                                 host: configRead('syslogHost') || t('settings.options.misc.options.syslog.receiverNotSet'),
                                 port: configRead('syslogPort')
                             }),
-                            options: [
+                            options: () => [
                                 {
                                     name: t('settings.options.misc.options.syslog.enable'),
                                     icon: 'PHONELINK',
@@ -1432,7 +1675,7 @@ export default function modernUI(update, parameters) {
                             value: null,
                             menuId: 'tt-remote-access-settings',
                             subtitle: remoteAccessSubtitle(),
-                            options: [
+                            options: () => [
                                 {
                                     name: t('settings.options.misc.options.remoteAccess.enable'),
                                     icon: 'PHONELINK',
@@ -1474,7 +1717,7 @@ export default function modernUI(update, parameters) {
                                 title: t('settings.options.misc.options.logging.verbosity.title'),
                                 subtitle: t('settings.options.misc.options.logging.verbosity.subtitle')
                             },
-                            options: [
+                            options: () => [
                                 { name: t('settings.options.misc.options.logging.verbosity.basic'), key: 'logVerbosity', value: 'basic' },
                                 { name: t('settings.options.misc.options.logging.verbosity.detailed'), key: 'logVerbosity', value: 'detailed' }
                             ]
@@ -1489,7 +1732,7 @@ export default function modernUI(update, parameters) {
                                 title: t('settings.options.misc.options.logging.categories.title'),
                                 subtitle: t('settings.options.misc.options.logging.categories.subtitle')
                             },
-                            options: [
+                            options: () => [
                                 { name: t('settings.options.misc.options.logging.categories.nav'), icon: 'WHAT_TO_WATCH', value: 'nav' },
                                 { name: t('settings.options.misc.options.logging.categories.ads'), icon: 'DOLLAR_SIGN', value: 'ads' },
                                 { name: t('settings.options.misc.options.logging.categories.shorts'), icon: 'YOUTUBE_SHORTS_FILL_24', value: 'shorts' },
@@ -1524,7 +1767,7 @@ export default function modernUI(update, parameters) {
                     subtitle: t('settings.options.updater.menuSubtitle')
                 },
                 subtitle:  t('settings.options.updater.versionSubtitle', { version: window.h5vcc.tizentube.GetVersion() }),
-                options: [
+                options: () => [
                     buttonItem(
                         { title: t('settings.options.updater.options.checkForUpdates') },
                         { icon: 'SYSTEM_UPDATE' },
@@ -1549,7 +1792,7 @@ export default function modernUI(update, parameters) {
             value: null,
             menuId: 'tt-group-about',
             menuHeader: t('settings.options.groups.about'),
-            options: [
+            options: () => [
                 {
                     name: t('settings.supportTT.title'),
                     icon: 'MONEY_HEART',
@@ -1568,10 +1811,21 @@ export default function modernUI(update, parameters) {
                     }
                 },
                 {
+                    name: t('settings.bootInfo.title'),
+                    subtitle: t('settings.bootInfo.subtitle'),
+                    icon: 'TIMER',
+                    value: null,
+                    options: {
+                        title: t('settings.bootInfo.title'),
+                        subtitle: t('settings.bootInfo.subtitle'),
+                        content: scrollPaneRenderer(bootInfoLines().map((line) => overlayMessageRenderer(line)))
+                    }
+                },
+                {
                     name: t('settings.options.socialMedia.title'),
                     icon: 'PRIVACY_UNLISTED',
                     value: null,
-                    options: [
+                    options: () => [
                         {
                             name: 'GitHub',
                             link: 'https://github.com/reisxd/TizenTube',
@@ -1639,6 +1893,12 @@ export default function modernUI(update, parameters) {
     for (const setting of settings) {
         if (!setting) continue;
         const currentVal = setting.value ? configRead(setting.value) : null;
+        let commandOptions = setting.options;
+        let optionsKey = setting.optionsKey;
+        if (typeof setting.options === 'function') {
+            optionsKey = registerLazyOptions(setting.options);
+            commandOptions = null;
+        }
         buttons.push(
             buttonItem(
                 { title: setting.name, subtitle: resolveSubtitle(setting.subtitle) },
@@ -1673,7 +1933,8 @@ export default function modernUI(update, parameters) {
                             customAction: {
                                 action: 'OPTIONS_SHOW',
                                 parameters: {
-                                    options: setting.options,
+                                    options: commandOptions,
+                                    optionsKey,
                                     selectedIndex: 0,
                                     update: setting.options?.title ? 'customUI' : false,
                                     menuId: setting.menuId,
@@ -1698,6 +1959,8 @@ export default function modernUI(update, parameters) {
         'tt-settings',
         update
     );
+    const _elapsed = ((typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now()) - _buildStart;
+    noteSettingsOpen(_elapsed);
 }
 
 export function optionShow(parameters, update) {
@@ -1719,6 +1982,14 @@ export function optionShow(parameters, update) {
     // fetched live rather than declared here.
     if (parameters.action) {
         return resolveCommand(parameters.action);
+    }
+    // Submenu option lists are lazy arrays (`options: () => [...]`) so
+    // opening the main menu no longer evaluates all ~150 rows and nested
+    // submenus; each list is built only when its menu is actually opened.
+    if (parameters.optionsKey && lazyOptionLists.has(parameters.optionsKey)) {
+        parameters = { ...parameters, options: lazyOptionLists.get(parameters.optionsKey)() };
+    } else if (typeof parameters.options === 'function') {
+        parameters = { ...parameters, options: materializeOptionList(parameters.options()) };
     }
 
     const buttons = [];
@@ -1811,6 +2082,7 @@ export function optionShow(parameters, update) {
                                 action: 'OPTIONS_SHOW',
                                 parameters: {
                                     options: option.options,
+                                    optionsKey: option.optionsKey,
                                     selectedIndex: 0,
                                     update: option.options?.title ? 'customUI' : false,
                                     menuId: option.menuId,

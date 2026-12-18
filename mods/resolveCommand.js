@@ -30,6 +30,7 @@ import { lockupVideoId } from './utils/lockupViewModel.js';
 import { appendFileOnlyLog } from './utils/log.js';
 import { showRecentSearches, clearRecentSearches } from './features/recentSearches.js';
 import { showStopTimer } from './features/stopTimer.js';
+import { showKeywordEditor } from './ui/keywordEditor.js';
 import { t } from 'i18next';
 
 
@@ -385,6 +386,12 @@ function customAction(action, parameters) {
             const speed = Number(parameters);
             document.querySelector('video').playbackRate = speed;
             break;
+        case 'SET_THEME': {
+            const preset = parameters || {};
+            if (typeof preset.focus === 'string') configWrite('focusContainerColor', preset.focus);
+            if (typeof preset.route === 'string') configWrite('routeColor', preset.route);
+            break;
+        }
         case 'SCREEN_OFF':
             screenOff();
             break;
@@ -510,6 +517,9 @@ function customAction(action, parameters) {
         }
         case 'SHOW_STOP_TIMER':
             showStopTimer();
+            break;
+        case 'SHOW_KEYWORD_EDITOR':
+            showKeywordEditor();
             break;
         case 'SHOW_RECENT_SEARCHES':
             showRecentSearches();

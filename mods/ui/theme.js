@@ -1,10 +1,26 @@
-import { configRead } from '../config.js';
+import { configRead, configChangeEmitter } from '../config.js';
 
-const style = document.createElement('style');
-let css = '';
+// Theme colors (focusContainerColor / routeColor) applied to a dedicated
+// style element. updateStyle() is re-run whenever one of those settings
+// changes (settings theme presets or the red-key overlay).
+const STYLE_ID = 'tt-theme-style';
+let styleEl = null;
+
+function ensureStyleEl() {
+    if (styleEl && styleEl.parentNode) return styleEl;
+    styleEl = document.getElementById(STYLE_ID) || document.createElement('style');
+    styleEl.id = STYLE_ID;
+    if (!styleEl.parentNode) {
+        if (document.head) document.head.appendChild(styleEl);
+        else document.addEventListener('DOMContentLoaded', () => { try { if (document.head) document.head.appendChild(styleEl); } catch (_) { } }, { once: true });
+    }
+    return styleEl;
+}
 
 function updateStyle() {
-    css = `
+    try {
+        const el = ensureStyleEl();
+        el.textContent = `
     ytlr-guide-response yt-focus-container {
         background-color: ${configRead('focusContainerColor')};
     }
@@ -13,21 +29,17 @@ function updateStyle() {
         background-color: ${configRead('routeColor')} !important;
     }
 `;
-    const existingStyle = document.querySelector('style[nonce]');
-    if (existingStyle) {
-        existingStyle.textContent += css;
-    } else {
-        style.textContent = css;
-    }
-};
+    } catch (_) { }
+}
+
+configChangeEmitter.addEventListener('configChange', (ev) => {
+    const key = ev?.detail?.key;
+    if (key === 'focusContainerColor' || key === 'routeColor') updateStyle();
+});
 
 // The script can be evaluated before YouTube's document has a <head>
 // (TizenBrew's cached injection); a throw here would stop the rest of the
 // bundle. Ported from reisxd/TizenTube#759.
-if (document.head) {
-    document.head.appendChild(style);
-} else {
-    document.addEventListener('DOMContentLoaded', () => document.head.appendChild(style));
-}
+ensureStyleEl();
 updateStyle();
 export default updateStyle;

@@ -214,6 +214,19 @@ const defaultConfig = {
   enableTimerButton: true,
   enableQualityButton: true,
   stopTimerScreenOff: false,
+  // Áudio (audioEnhance.js): tudo desligado por padrão; sem efeito ativo o
+  // grafo WebAudio nem é criado.
+  audioVolumeBoost: 0,
+  audioEqPreset: 'off',
+  audioBassBoostDb: 0,
+  audioVoiceClarityDb: 0,
+  // Filtros de feed (feedFilters.js)
+  hideVideosLongerThanMin: 0,
+  hideLiveVideos: false,
+  hideUpcomingVideos: false,
+  hideVerticalVideos: false,
+  // Ao abrir o app, retomar o último vídeo assistido (resumePosition store)
+  resumeLastVideoOnStartup: false,
 };
 
 let localConfig;

@@ -1,0 +1,37 @@
+/* polish.css — visual polish for the restricted/light interface and our own
+ * overlays. Deliberately no animations, no transitions, no backdrop-filter and
+ * no heavy shadows: Tizen 5.0 stays fast, this only rounds and softens shapes.
+ */
+
+ytlr-overlay-panel-renderer,
+ytlr-overlay-message-renderer,
+ytlr-dialog-renderer,
+ytlr-modal-renderer {
+    border-radius: 18px !important;
+}
+
+yt-focus-container {
+    border-radius: 10px;
+}
+
+ytlr-tile-renderer,
+ytlr-thumbnail-details,
+ytlr-grid-renderer {
+    border-radius: 10px;
+}
+
+/* Our overlays */
+#tt-playback-hud {
+    border: 1px solid rgba(255, 255, 255, .16);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, .35);
+    letter-spacing: .02em;
+}
+
+#tt-keyword-editor ::-webkit-scrollbar {
+    width: 6px;
+}
+
+#tt-keyword-editor ::-webkit-scrollbar-thumb {
+    background: #555;
+    border-radius: 3px;
+}
