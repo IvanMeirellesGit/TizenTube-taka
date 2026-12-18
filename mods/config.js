@@ -200,10 +200,11 @@ const defaultConfig = {
   enableRemainingTime: false,
   enableFinishTime: false,
   // TizenTube-taka performance profile (RU7100 / Tizen 5.0):
-  // enableFullAnimations gates the old Fix UI animation/memory switches
-  // (on by default: the restricted UI looked strange on this TV);
+  // enableFullAnimations gates the old Fix UI animation/memory switches.
+  // Off by default: the restricted/light UI is noticeably faster and the
+  // owner prefers speed over animations; the toggle stays in Aparência.
   // adaptive quality and the speed ceiling live in preferredVideoQuality.js.
-  enableFullAnimations: true,
+  enableFullAnimations: false,
   // Off by default on this fork: they lower the resolution ceiling
   // automatically, and the owner of the TV wants the chosen resolution kept
   // (4K stays 4K). They remain opt-in toggles only.
@@ -289,10 +290,14 @@ if (!localConfig || typeof localConfig !== 'object') {
 // through v3 get enableHdr back to true once.
 // v5: full interface animations back ON by default — the restricted UI looked
 // strange on this TV and the measured bottleneck was the decoder, not the UI.
+// v6: reverted — the restricted/light UI felt faster and that wins; animations
+// stay off by default and the look is polished later with CSS instead of
+// re-enabling YouTube TV's full animation mode. Configs that ran v5 get
+// enableFullAnimations back to false once.
 try {
   const profile = Number(localConfig.ttPerfProfile) || 0;
-  if (profile < 5) {
-    localConfig.ttPerfProfile = 5;
+  if (profile < 6) {
+    localConfig.ttPerfProfile = 6;
     if (profile < 1) {
       localConfig.enableDeArrow = false;
       localConfig.enableHqThumbnails = false;
@@ -305,7 +310,7 @@ try {
       localConfig.reduceQualityOnSpeed = false;
     }
     localConfig.enableHdr = true;
-    localConfig.enableFullAnimations = true;
+    localConfig.enableFullAnimations = false;
     window.localStorage[CONFIG_KEY] = JSON.stringify(localConfig);
   }
 } catch (err) {
