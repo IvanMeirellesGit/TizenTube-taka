@@ -107,8 +107,10 @@ const defaultConfig = {
   enablePaidPromotionOverlay: false,
   speedSettingsIncrement: 0.25,
   preferredVideoCodec: 'auto',
-  // Allow HDR streams; off plays the SDR version of HDR videos (hdr.js)
-  enableHdr: true,
+  // Allow HDR streams; off plays the SDR version of HDR videos (hdr.js).
+  // Off by default on this fork: HDR 4K is VP9 profile 2 (10-bit), which the
+  // RU7100 decoder cannot sustain when speeding up; SDR 4K stays 2160p.
+  enableHdr: false,
   // Resume from the last watched position on tiles loaded before watching (resumePosition.js)
   enableResumeFix: true,
   launchToOnStartup: null,
@@ -277,10 +279,14 @@ if (!localConfig || typeof localConfig !== 'object') {
 // default.
 // v2: never lower the resolution automatically — adaptive quality and the
 // speed ceiling stay off unless the user turns them on in Settings.
+// v3: HDR off by default — SDR 4K (VP9 8-bit) keeps the 2160p resolution but
+// costs less decoder throughput than VP9 profile 2 (10-bit), which the
+// RU7100 measured as decode-bound at 1.5x (buffer healthy, dropped frames
+// climbing).
 try {
   const profile = Number(localConfig.ttPerfProfile) || 0;
-  if (profile < 2) {
-    localConfig.ttPerfProfile = 2;
+  if (profile < 3) {
+    localConfig.ttPerfProfile = 3;
     if (profile < 1) {
       localConfig.enableDeArrow = false;
       localConfig.enableHqThumbnails = false;
@@ -289,8 +295,11 @@ try {
         localConfig.preferredVideoCodec = 'auto';
       }
     }
-    localConfig.enableAdaptiveQuality = false;
-    localConfig.reduceQualityOnSpeed = false;
+    if (profile < 2) {
+      localConfig.enableAdaptiveQuality = false;
+      localConfig.reduceQualityOnSpeed = false;
+    }
+    localConfig.enableHdr = false;
     window.localStorage[CONFIG_KEY] = JSON.stringify(localConfig);
   }
 } catch (err) {
