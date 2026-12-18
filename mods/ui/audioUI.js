@@ -1,5 +1,6 @@
 import { configRead } from '../config.js';
 import { t } from 'i18next';
+import { getAudioStatus } from '../features/audioEnhance.js';
 
 /**
  * audioUI.js — shared menu definition for the Audio settings: used by the
@@ -34,8 +35,22 @@ export function audioVoiceLabel(value) {
     return db ? t('settings.options.audio.voiceClarity.value', { db }) : t('settings.options.audio.voiceClarity.off');
 }
 
+export function audioStatusLabel() {
+    const st = getAudioStatus();
+    if (!st.active) return t('settings.options.audio.status.off');
+    if (st.failed) return t('settings.options.audio.status.failed');
+    if (st.hasContext) return t('settings.options.audio.status.active', { state: st.state || '?' });
+    return t('settings.options.audio.status.starting');
+}
+
 export function audioMenuOptions() {
     return [
+        {
+            name: t('settings.options.audio.status.title'),
+            subtitle: () => audioStatusLabel(),
+            icon: 'BUG_REPORT',
+            customAction: { action: 'AUDIO_STATUS_SHOW' }
+        },
         {
             name: t('settings.options.audio.volumeBoost.title'),
             subtitle: currentValueSubtitle(() => audioVolumeLabel(configRead('audioVolumeBoost'))),

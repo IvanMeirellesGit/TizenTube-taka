@@ -599,6 +599,13 @@
                     "subtitle": "Extra voice/dialogue boost added on top of the equalization mode",
                     "off": "Off",
                     "value": "+{{db}} dB"
+                },
+                "status": {
+                    "title": "Audio Status",
+                    "off": "Off",
+                    "failed": "Audio unavailable on this device",
+                    "active": "Active ({{state}})",
+                    "starting": "Starting…"
                 }
             },
             "theme": {

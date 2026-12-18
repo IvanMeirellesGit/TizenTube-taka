@@ -599,6 +599,13 @@
                     "subtitle": "Zusätzliche Sprach-/Dialogverstärkung zusätzlich zum Equalizer-Modus",
                     "off": "Aus",
                     "value": "+{{db}} dB"
+                },
+                "status": {
+                    "title": "Audio-Status",
+                    "off": "Aus",
+                    "failed": "Audio auf diesem Gerät nicht verfügbar",
+                    "active": "Aktiv ({{state}})",
+                    "starting": "Startet…"
                 }
             },
             "theme": {

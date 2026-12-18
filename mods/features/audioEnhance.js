@@ -129,8 +129,45 @@ function applyParams(params) {
   }
 }
 
+export function getAudioStatus() {
+  const params = readAudioParams();
+  if (!params.active) {
+    return { active: false, state: null, failed: false };
+  }
+  return {
+    active: true,
+    state: ctx ? ctx.state : null,
+    failed: !ctx && !!failedEl,
+    hasContext: !!ctx,
+  };
+}
+
+export function resumeAudioNow() {
+  try {
+    if (ctx && ctx.state === 'suspended') ctx.resume();
+  } catch (_) { }
+  try {
+    if (readAudioParams().active && !ctx) sync();
+  } catch (_) { }
+}
+
+function pickAudioVideo() {
+  try {
+    const videos = Array.from(document.querySelectorAll('video'));
+    const playing = videos.filter((v) => v && !v.paused && v.readyState > 0 && isFinite(v.duration) && v.duration > 0);
+    if (playing.length > 1) {
+      playing.sort((a, b) => ((b.videoWidth || 0) * (b.videoHeight || 0)) - ((a.videoWidth || 0) * (a.videoHeight || 0)));
+      return playing[0];
+    }
+    if (playing.length === 1) return playing[0];
+    const main = document.querySelector('video.html5-main-video');
+    if (main && isFinite(main.duration) && main.duration > 2) return main;
+  } catch (_) { }
+  return pickVideo();
+}
+
 function attach() {
-  const el = pickVideo();
+  const el = pickAudioVideo();
   if (!el) return;
   if (el === failedEl && Date.now() - failedAt < 5000) return;
   if (el !== currentEl) {
@@ -189,6 +226,7 @@ function sync() {
   attach();
   startPolling();
 }
+
 
 function onConfigChange(ev) {
   const key = ev?.detail?.key;

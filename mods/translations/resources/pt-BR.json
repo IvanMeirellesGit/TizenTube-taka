@@ -600,6 +600,13 @@
                     "subtitle": "Ganho extra de voz/diálogos somado ao modo de equalização",
                     "off": "Desligado",
                     "value": "+{{db}} dB"
+                },
+                "status": {
+                    "title": "Status do Áudio",
+                    "off": "Desligado",
+                    "failed": "Áudio indisponível nesta TV",
+                    "active": "Ativo ({{state}})",
+                    "starting": "Iniciando…"
                 }
             },
             "theme": {

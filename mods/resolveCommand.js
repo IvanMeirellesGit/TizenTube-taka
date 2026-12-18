@@ -31,7 +31,8 @@ import { appendFileOnlyLog } from './utils/log.js';
 import { showRecentSearches, clearRecentSearches } from './features/recentSearches.js';
 import { showStopTimer } from './features/stopTimer.js';
 import { showKeywordEditor } from './ui/keywordEditor.js';
-import { audioMenuOptions } from './ui/audioUI.js';
+import { audioMenuOptions, audioStatusLabel } from './ui/audioUI.js';
+import { resumeAudioNow } from './features/audioEnhance.js';
 import { t } from 'i18next';
 
 
@@ -571,6 +572,7 @@ function customAction(action, parameters) {
             showKeywordEditor();
             break;
         case 'SHOW_AUDIO_PANEL':
+            resumeAudioNow();
             optionShow({
                 options: audioMenuOptions(),
                 selectedIndex: 0,
@@ -578,6 +580,10 @@ function customAction(action, parameters) {
                 menuId: 'tt-audio-panel',
                 menuHeader: t('settings.options.groups.audio')
             }, false);
+            break;
+        case 'AUDIO_STATUS_SHOW':
+            resumeAudioNow();
+            showToast(t('settings.options.audio.status.title'), audioStatusLabel());
             break;
         case 'SHOW_RECENT_SEARCHES':
             showRecentSearches();
