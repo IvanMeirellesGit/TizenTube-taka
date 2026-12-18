@@ -1,5 +1,4 @@
 import { appendFileOnlyLog } from '../utils/log.js';
-import { noteReload } from './reloadCoordinator.js';
 
 /**
  * bootTimings.js — startup diagnostics + late-injection guard.
@@ -13,19 +12,11 @@ import { noteReload } from './reloadCoordinator.js';
  *    The About screen and the debug log show them so a performance change can
  *    be compared instead of guessed.
  *
- * 2. Late-injection guard (TizenBrew path): if the bundle is evaluated when the
- *    page is already complete (or YouTube internals exist), the adblock
- *    JSON.parse hook and every feature mirror missed the first responses. A
- *    single controlled reload gives TizenBrew's CDP injector a fresh document
- *    to evaluate into; a sessionStorage timestamp prevents any reload loop if
- *    the second injection is late as well.
- *
- * 3. Late boot is logged so an intermittent "ads appeared on open" capture can
- *    be tied to the injection timing.
+ * 2. Late-boot detection (TizenBrew path): logs when the bundle was evaluated
+ *    after the page was already complete (or YouTube internals existed). This
+ *    is diagnostic only; the verified SOFT_RELOAD_PAGE in ui.js refreshes the
+ *    first responses without a full page reload.
  */
-
-const RELOAD_KEY = 'ytaf-late-boot-reload';
-const RELOAD_GUARD_MS = 15000;
 
 const perf = (typeof performance !== 'undefined' && performance.now)
     ? () => performance.now()
@@ -36,8 +27,6 @@ const info = {
     readyState: (typeof document !== 'undefined' && document.readyState) || 'unknown',
     yttvAtStart: (typeof window !== 'undefined' && !!window._yttv),
     lateBoot: false,
-    lateBootReloaded: false,
-    lateBootReloadSkipped: false,
 };
 
 const marks = {};
@@ -62,42 +51,24 @@ export function getBootTimings() {
         readyState: info.readyState,
         yttvAtStart: info.yttvAtStart,
         lateBoot: info.lateBoot,
-        lateBootReloaded: info.lateBootReloaded,
-        lateBootReloadSkipped: info.lateBootReloadSkipped,
         settingsOpenFirstMs,
         settingsOpenLastMs,
         marks: { ...marks },
     };
 }
 
-// "complete" (or YouTube internals already present) means page scripts ran
-// before this bundle was evaluated. "loading"/"interactive" with no _yttv is
-// the normal CDP injection timing and must not trigger a reload.
+// Late boot is recorded for the "boot.info"/"boot.lateBoot" log, but no
+// longer forces a page reload: a full reload on every launch where the CDP
+// evaluation lands after page scripts made startup slow. The verified
+// SOFT_RELOAD_PAGE in ui.js refreshes responses without reloading the page.
 info.lateBoot = info.readyState === 'complete' || info.yttvAtStart;
-
 if (info.lateBoot) {
-    try {
-        const now = Date.now();
-        const last = Number(window.sessionStorage.getItem(RELOAD_KEY) || 0);
-        if (!last || now - last > RELOAD_GUARD_MS) {
-            window.sessionStorage.setItem(RELOAD_KEY, String(now));
-            info.lateBootReloaded = true;
-            noteReload('late_boot');
-            appendFileOnlyLog('boot.lateReload', { readyState: info.readyState, yttvAtStart: info.yttvAtStart });
-            window.location.reload();
-        } else {
-            info.lateBootReloadSkipped = true;
-            appendFileOnlyLog('boot.lateReloadSkipped', { readyState: info.readyState, yttvAtStart: info.yttvAtStart });
-        }
-    } catch (_) { }
+    appendFileOnlyLog('boot.lateBoot', { readyState: info.readyState, yttvAtStart: info.yttvAtStart });
 }
-
 appendFileOnlyLog('boot.info', {
     readyState: info.readyState,
     yttvAtStart: info.yttvAtStart,
     lateBoot: info.lateBoot,
-    lateBootReloaded: info.lateBootReloaded,
-    lateBootReloadSkipped: info.lateBootReloadSkipped,
 });
 
 if (typeof window !== 'undefined') {

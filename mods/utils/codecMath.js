@@ -57,23 +57,20 @@ export function filterAdaptiveFormats(formats, options) {
   if (!policy || policy === 'any') return formats;
   const support = (options && options.support) || {};
 
-  const audio = [];
-  const video = [];
-  const other = [];
-  for (const format of formats) {
-    if (!format || typeof format.mimeType !== 'string') continue;
-    if (isAudioFormat(format)) audio.push(format);
-    else if (isVideoFormat(format)) video.push(format);
-    else other.push(format);
-  }
+  const video = formats.filter((f) => f && isVideoFormat(f));
   if (!video.length) return formats;
+  // Keep every non-video entry (audio above all) untouched and in its
+  // original position/order: YouTube's native audio tracks / Voice Boost
+  // depend on streamingData.adaptiveFormats audio entries being intact.
+  const kept = new Set();
 
   if (policy !== 'auto') {
     const wanted = policy === 'vp9' ? 'vp9' : policy === 'avc1' ? 'avc1' : policy === 'av01' ? 'av01' : null;
     if (!wanted) return formats;
     const matched = video.filter((f) => codecFamily(f.mimeType) === wanted);
     if (!matched.length) return formats;
-    return audio.concat(matched, other);
+    for (const f of matched) kept.add(f);
+    return formats.filter((f) => !isVideoFormat(f) || kept.has(f));
   }
 
   const supported = (family) => {
@@ -85,5 +82,6 @@ export function filterAdaptiveFormats(formats, options) {
 
   const decodable = video.filter((f) => supported(codecFamily(f.mimeType)));
   if (!decodable.length) return formats;
-  return audio.concat(decodable, other);
+  for (const f of decodable) kept.add(f);
+  return formats.filter((f) => !isVideoFormat(f) || kept.has(f));
 }

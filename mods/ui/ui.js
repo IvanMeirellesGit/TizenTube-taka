@@ -48,7 +48,12 @@ function resolverReady() {
 
 function sendWhenResolverReady(command, reason) {
   const startedAt = Date.now();
+  const startHash = String(location.hash || '');
   const attempt = () => {
+    if (String(location.hash || '') !== startHash) {
+      appendFileOnlyLog('startup.commandSkipped', { reason, detail: 'navigated' });
+      return;
+    }
     if (!resolverReady()) {
       if (Date.now() - startedAt >= 20000) {
         appendFileOnlyLog('startup.commandSkipped', { reason, detail: 'noResolver' });
@@ -70,7 +75,14 @@ function sendWhenResolverReady(command, reason) {
 
 function requestStartupRefetch(reason, attemptNo = 1) {
   const startedAt = Date.now();
+  const startHash = String(location.hash || '');
   const fire = () => {
+    // The user already opened a video/page: never send a startup refetch that
+    // could replace what they asked for (and made video start slow).
+    if (String(location.hash || '') !== startHash) {
+      appendFileOnlyLog('startup.refetchSkipped', { reason, detail: 'navigated' });
+      return;
+    }
     const seqBefore = Number(window.__ttParseSeq || 0);
     try {
       resolveCommand({ signalAction: { signal: 'SOFT_RELOAD_PAGE' } });
@@ -81,6 +93,7 @@ function requestStartupRefetch(reason, attemptNo = 1) {
       return;
     }
     setTimeout(() => {
+      if (String(location.hash || '') !== startHash) return;
       const seqAfter = Number(window.__ttParseSeq || 0);
       if (seqAfter > seqBefore) {
         appendFileOnlyLog('startup.refetchSeen', { reason, attempt: attemptNo, newParses: seqAfter - seqBefore });
@@ -92,9 +105,13 @@ function requestStartupRefetch(reason, attemptNo = 1) {
       } else {
         appendFileOnlyLog('startup.refetchUnconfirmed', { reason, attempt: attemptNo });
       }
-    }, 4000);
+    }, 5000);
   };
   const wait = () => {
+    if (String(location.hash || '') !== startHash) {
+      appendFileOnlyLog('startup.refetchSkipped', { reason, detail: 'navigated' });
+      return;
+    }
     if (resolverReady()) return fire();
     if (Date.now() - startedAt >= 20000) {
       appendFileOnlyLog('startup.refetchNoResolver', { reason, attempt: attemptNo });
