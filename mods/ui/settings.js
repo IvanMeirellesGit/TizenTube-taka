@@ -95,11 +95,6 @@ export default function modernUI(update, parameters) {
                     value: 'enableShorts'
                 },
                 {
-                    name: t('settings.options.videoPlayer.options.performance.adaptiveQuality.title'),
-                    icon: 'VIDEO_QUALITY',
-                    value: 'enableAdaptiveQuality'
-                },
-                {
                     name: t('stopTimer.title'),
                     subtitle: stopTimerSubtitle,
                     icon: 'TIMER',

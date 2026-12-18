@@ -200,8 +200,11 @@ const defaultConfig = {
   // enableFullAnimations gates the old Fix UI animation/memory switches;
   // adaptive quality and the speed ceiling live in preferredVideoQuality.js.
   enableFullAnimations: false,
-  enableAdaptiveQuality: true,
-  reduceQualityOnSpeed: true,
+  // Off by default on this fork: they lower the resolution ceiling
+  // automatically, and the owner of the TV wants the chosen resolution kept
+  // (4K stays 4K). They remain opt-in toggles only.
+  enableAdaptiveQuality: false,
+  reduceQualityOnSpeed: false,
   enablePlaybackHud: false,
   enableTimerButton: true,
   stopTimerScreenOff: false,
@@ -267,22 +270,27 @@ if (!localConfig || typeof localConfig !== 'object') {
   localConfig = { ...defaultConfig };
 }
 
-// TizenTube-taka performance profile: applied once to configs saved by
-// earlier builds (and to a fresh config), then the settings own the values.
-// Lighter defaults for Tizen 5.0 (RU7100): DeArrow/HQ thumbnails off, the old
-// Fix UI animation switches off, adaptive ceiling + speed ceiling on and the
-// resolution-aware codec policy as default.
+// TizenTube-taka performance profile: applied to configs saved by earlier
+// builds (and to a fresh config), then the settings own the values.
+// v1: lighter defaults for Tizen 5.0 (RU7100): DeArrow/HQ thumbnails off, the
+// old Fix UI animation switches off and the resolution-aware codec policy as
+// default.
+// v2: never lower the resolution automatically — adaptive quality and the
+// speed ceiling stay off unless the user turns them on in Settings.
 try {
-  if (localConfig.ttPerfProfile !== 1) {
-    localConfig.ttPerfProfile = 1;
-    localConfig.enableDeArrow = false;
-    localConfig.enableHqThumbnails = false;
-    localConfig.enableFullAnimations = false;
-    localConfig.enableAdaptiveQuality = true;
-    localConfig.reduceQualityOnSpeed = true;
-    if (localConfig.preferredVideoCodec === 'any' || localConfig.preferredVideoCodec === undefined) {
-      localConfig.preferredVideoCodec = 'auto';
+  const profile = Number(localConfig.ttPerfProfile) || 0;
+  if (profile < 2) {
+    localConfig.ttPerfProfile = 2;
+    if (profile < 1) {
+      localConfig.enableDeArrow = false;
+      localConfig.enableHqThumbnails = false;
+      localConfig.enableFullAnimations = false;
+      if (localConfig.preferredVideoCodec === 'any' || localConfig.preferredVideoCodec === undefined) {
+        localConfig.preferredVideoCodec = 'auto';
+      }
     }
+    localConfig.enableAdaptiveQuality = false;
+    localConfig.reduceQualityOnSpeed = false;
     window.localStorage[CONFIG_KEY] = JSON.stringify(localConfig);
   }
 } catch (err) {
