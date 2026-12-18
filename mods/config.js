@@ -108,9 +108,10 @@ const defaultConfig = {
   speedSettingsIncrement: 0.25,
   preferredVideoCodec: 'auto',
   // Allow HDR streams; off plays the SDR version of HDR videos (hdr.js).
-  // Off by default on this fork: HDR 4K is VP9 profile 2 (10-bit), which the
-  // RU7100 decoder cannot sustain when speeding up; SDR 4K stays 2160p.
-  enableHdr: false,
+  // On by default, as requested; the toggle is in Settings > Reprodução >
+  // Qualidade > Permitir HDR. Measured on the RU7100: SDR 4K at 1.5x was still
+  // decode-bound, so HDR was not the cause of the dropped frames.
+  enableHdr: true,
   // Resume from the last watched position on tiles loaded before watching (resumePosition.js)
   enableResumeFix: true,
   launchToOnStartup: null,
@@ -279,14 +280,15 @@ if (!localConfig || typeof localConfig !== 'object') {
 // default.
 // v2: never lower the resolution automatically — adaptive quality and the
 // speed ceiling stay off unless the user turns them on in Settings.
-// v3: HDR off by default — SDR 4K (VP9 8-bit) keeps the 2160p resolution but
-// costs less decoder throughput than VP9 profile 2 (10-bit), which the
-// RU7100 measured as decode-bound at 1.5x (buffer healthy, dropped frames
-// climbing).
+// v3: briefly tried HDR off by default; reverted in v4.
+// v4: HDR stays ON by default (the owner asked for it; the 4K 1.5x stutter was
+// decode-bound on an SDR video, so HDR was not the cause). The toggle remains
+// in Settings > Reprodução > Qualidade > Permitir HDR. Configs that went
+// through v3 get enableHdr back to true once.
 try {
   const profile = Number(localConfig.ttPerfProfile) || 0;
-  if (profile < 3) {
-    localConfig.ttPerfProfile = 3;
+  if (profile < 4) {
+    localConfig.ttPerfProfile = 4;
     if (profile < 1) {
       localConfig.enableDeArrow = false;
       localConfig.enableHqThumbnails = false;
@@ -299,7 +301,7 @@ try {
       localConfig.enableAdaptiveQuality = false;
       localConfig.reduceQualityOnSpeed = false;
     }
-    localConfig.enableHdr = false;
+    localConfig.enableHdr = true;
     window.localStorage[CONFIG_KEY] = JSON.stringify(localConfig);
   }
 } catch (err) {
