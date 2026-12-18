@@ -155,56 +155,6 @@ function applyPatches() {
             }
         }
 
-        if (patchingEnabled && engagementActionButton && configRead('enableQualityButton')) {
-            const origEngagementActionButton = inst[engagementActionButton];
-            inst[engagementActionButton] = function () {
-                const res = origEngagementActionButton.apply(this, arguments);
-                res.find(item => item.type === 'TRANSPORT_CONTROLS_BUTTON_TYPE_QUALITY') || res.push({
-                    type: 'TRANSPORT_CONTROLS_BUTTON_TYPE_QUALITY',
-                    button: {
-                        buttonRenderer: ButtonRenderer(
-                            false,
-                            t('player.quality.button'),
-                            'VIDEO_QUALITY',
-                            {
-                                customAction: {
-                                    action: 'TT_QUALITY_SETTINGS_SHOW',
-                                }
-                            }
-                        )
-                    }
-                });
-                return res;
-            }
-        }
-
-        if (patchingEnabled && engagementActionButton && configRead('enableTimerButton')) {
-            const origEngagementActionButton = inst[engagementActionButton];
-            inst[engagementActionButton] = function () {
-                const res = origEngagementActionButton.apply(this, arguments);
-                // Same shape as the fork's own SPONSORBLOCK_HIGHLIGHT entry in
-                // adblock.js: a custom type carrying a buttonRenderer. If a
-                // future YouTube build ignores unknown types the button simply
-                // does not render; the settings row still opens the timer.
-                res.find(item => item.type === 'TRANSPORT_CONTROLS_BUTTON_TYPE_STOP_TIMER') || res.push({
-                    type: 'TRANSPORT_CONTROLS_BUTTON_TYPE_STOP_TIMER',
-                    button: {
-                        buttonRenderer: ButtonRenderer(
-                            false,
-                            t('stopTimer.title'),
-                            'TIMER',
-                            {
-                                customAction: {
-                                    action: 'SHOW_STOP_TIMER',
-                                }
-                            }
-                        )
-                    }
-                });
-                return res;
-            }
-        }
-
         if (patchingEnabled && !configRead('enableSuperThanksButton')) {
             const origEngagementActionButton = inst[engagementActionButton];
             inst[engagementActionButton] = function () {

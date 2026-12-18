@@ -158,6 +158,7 @@ export function patchResolveCommand() {
                 } else if (cmd?.openPopupAction?.uniqueId === 'playback-settings') {
                     // Patch the playback settings popup to use TizenTube speed settings
                     const items = cmd.openPopupAction.popup.overlaySectionRenderer.overlay.overlayTwoPanelRenderer.actionPanel.overlayPanelRenderer.content.overlayPanelItemListRenderer.items;
+                    let speedItem = null;
                     for (const item of items) {
                         // Both names, because YouTube renamed this icon and
                         // the speed menu stopped being found by the old one
@@ -166,6 +167,7 @@ export function patchResolveCommand() {
                         // the app a TV happens to be served.
                         const iconType = item?.compactLinkRenderer?.icon?.iconType;
                         if (iconType === 'SLOW_MOTION_VIDEO' || iconType === 'SPEEDOMETER') {
+                            speedItem = item;
                             item.compactLinkRenderer.subtitle && (item.compactLinkRenderer.subtitle.simpleText = t('player.withTizenTube'));
                             item.compactLinkRenderer.serviceEndpoint = {
                                 clickTrackingParams: "null",
@@ -219,7 +221,7 @@ export function patchResolveCommand() {
 
                     if (window.h5vcc && window.h5vcc.tizentube && window.h5vcc.tizentube.HasSystemFeature &&
                         window.h5vcc.tizentube.HasSystemFeature('android.software.picture_in_picture')) {
-                        cmd.openPopupAction.popup.overlaySectionRenderer.overlay.overlayTwoPanelRenderer.actionPanel.overlayPanelRenderer.content.overlayPanelItemListRenderer.items.splice(3, 0,
+                        items.splice(3, 0,
                             buttonItem(
                                 { title: t('player.pictureInPicture') },
                                 { icon: 'TV' }, [
@@ -235,6 +237,38 @@ export function patchResolveCommand() {
                                 }
                             ])
                         );
+                    }
+
+                    // Quality and Stop Timer live next to the speed row in the
+                    // playback-settings popup (not as custom-type buttons in
+                    // the transport row: unknown button types broke focus
+                    // navigation there — pressing right hid every button).
+                    if (speedItem) {
+                        const idx = items.indexOf(speedItem);
+                        const extra = [];
+                        if (configRead('enableQualityButton')) {
+                            extra.push(buttonItem(
+                                { title: t('player.quality.title') },
+                                { icon: 'VIDEO_QUALITY' },
+                                [{
+                                    customAction: {
+                                        action: 'TT_QUALITY_SETTINGS_SHOW'
+                                    }
+                                }]
+                            ));
+                        }
+                        if (configRead('enableTimerButton')) {
+                            extra.push(buttonItem(
+                                { title: t('stopTimer.title') },
+                                { icon: 'TIMER' },
+                                [{
+                                    customAction: {
+                                        action: 'SHOW_STOP_TIMER'
+                                    }
+                                }]
+                            ));
+                        }
+                        if (idx !== -1 && extra.length) items.splice(idx + 1, 0, ...extra);
                     }
                 } else if (cmd?.watchEndpoint?.videoId) {
                     // Basic-tier navigation trail: which video was opened, and
