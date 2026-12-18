@@ -248,7 +248,8 @@
                             "addMPBtn": "Mini-Player-Schaltfläche anzeigen",
                             "swapMPWithPIP": "Mini-Player-Schaltfläche mit PiP-Schaltfläche tauschen",
                             "enableTimerButton": "Timer-Schaltfläche aktivieren",
-                            "enableQualityButton": "Qualitäts-Schaltfläche aktivieren"
+                            "enableQualityButton": "Qualitäts-Schaltfläche aktivieren",
+                            "enableAudioButton": "Audio-Schaltfläche aktivieren"
                         }
                     },
                     "hidePlayerButtons": {

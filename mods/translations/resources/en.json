@@ -248,7 +248,8 @@
                             "addMPBtn": "Show Mini Player Button",
                             "swapMPWithPIP": "Swap Mini Player Button with PiP Button",
                             "enableTimerButton": "Enable Stop Timer Button",
-                            "enableQualityButton": "Enable Quality Button"
+                            "enableQualityButton": "Enable Quality Button",
+                            "enableAudioButton": "Enable Audio Button"
                         }
                     },
                     "hidePlayerButtons": {

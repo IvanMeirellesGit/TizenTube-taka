@@ -31,6 +31,7 @@ import { appendFileOnlyLog } from './utils/log.js';
 import { showRecentSearches, clearRecentSearches } from './features/recentSearches.js';
 import { showStopTimer } from './features/stopTimer.js';
 import { showKeywordEditor } from './ui/keywordEditor.js';
+import { audioMenuOptions } from './ui/audioUI.js';
 import { t } from 'i18next';
 
 
@@ -253,6 +254,17 @@ export function patchResolveCommand() {
                                 [{
                                     customAction: {
                                         action: 'TT_QUALITY_SETTINGS_SHOW'
+                                    }
+                                }]
+                            ));
+                        }
+                        if (configRead('enableAudioButton')) {
+                            extra.push(buttonItem(
+                                { title: t('settings.options.groups.audio') },
+                                { icon: 'YOUTUBE_MUSIC' },
+                                [{
+                                    customAction: {
+                                        action: 'SHOW_AUDIO_PANEL'
                                     }
                                 }]
                             ));
@@ -554,6 +566,15 @@ function customAction(action, parameters) {
             break;
         case 'SHOW_KEYWORD_EDITOR':
             showKeywordEditor();
+            break;
+        case 'SHOW_AUDIO_PANEL':
+            optionShow({
+                options: audioMenuOptions(),
+                selectedIndex: 0,
+                update: false,
+                menuId: 'tt-audio-panel',
+                menuHeader: t('settings.options.groups.audio')
+            }, false);
             break;
         case 'SHOW_RECENT_SEARCHES':
             showRecentSearches();

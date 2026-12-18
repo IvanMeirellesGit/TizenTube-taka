@@ -249,7 +249,8 @@
                             "addMPBtn": "Mostrar Botão do Mini Player",
                             "swapMPWithPIP": "Trocar Botão do Mini Player com o PiP",
                             "enableTimerButton": "Ativar Botão do Temporizador",
-                            "enableQualityButton": "Ativar Botão de Qualidade"
+                            "enableQualityButton": "Ativar Botão de Qualidade",
+                            "enableAudioButton": "Ativar Botão de Áudio"
                         }
                     },
                     "hidePlayerButtons": {

@@ -213,6 +213,7 @@ const defaultConfig = {
   enablePlaybackHud: false,
   enableTimerButton: true,
   enableQualityButton: true,
+  enableAudioButton: true,
   stopTimerScreenOff: false,
   // Áudio (audioEnhance.js): tudo desligado por padrão; sem efeito ativo o
   // grafo WebAudio nem é criado.

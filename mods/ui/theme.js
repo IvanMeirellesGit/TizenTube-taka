@@ -28,6 +28,14 @@ function updateStyle() {
     #container {
         background-color: ${configRead('routeColor')} !important;
     }
+
+    /* Left sidebar/guide panel: YouTube paints its background on the first
+       div child of ytlr-guide-response (hashed class, matched structurally).
+       Without this rule the sidebar kept YouTube's default grey in every
+       preset. */
+    ytlr-guide-response > div:first-of-type {
+        background-color: ${configRead('routeColor')} !important;
+    }
 `;
     } catch (_) { }
 }

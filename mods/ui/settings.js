@@ -8,6 +8,7 @@ import { remoteAccessSubtitle, isStandalonePage } from '../features/remoteAccess
 import { stopTimerSubtitle } from '../features/stopTimer.js';
 import { getCodecSupport } from '../features/codecPolicy.js';
 import { noteSettingsOpen, getBootTimings } from '../features/bootTimings.js';
+import { audioMenuOptions } from './audioUI.js';
 
 const lazyOptionLists = new Map();
 let lazyOptionSeq = 0;
@@ -565,6 +566,11 @@ export default function modernUI(update, parameters) {
                             value: 'enableQualityButton'
                         },
                         {
+                            name: t('settings.options.videoPlayer.options.patching.options.enableAudioButton'),
+                            icon: 'YOUTUBE_MUSIC',
+                            value: 'enableAudioButton'
+                        },
+                        {
                             name: t('settings.options.videoPlayer.options.patching.options.enableTimerButton'),
                             icon: 'TIMER',
                             value: 'enableTimerButton'
@@ -726,78 +732,7 @@ export default function modernUI(update, parameters) {
             value: null,
             menuId: 'tt-group-audio',
             menuHeader: t('settings.options.groups.audio'),
-            options: () => [
-                {
-                    name: t('settings.options.audio.volumeBoost.title'),
-                    subtitle: currentValueSubtitle(() => audioVolumeLabel(configRead('audioVolumeBoost'))),
-                    icon: 'PLAY_CIRCLE',
-                    value: null,
-                    menuId: 'tt-audio-volume-boost',
-                    menuHeader: {
-                        title: t('settings.options.audio.volumeBoost.title'),
-                        subtitle: t('settings.options.audio.volumeBoost.subtitle')
-                    },
-                    options: () => [0, 0.5, 1, 1.5, 2].map((value) => ({
-                        name: value === 0
-                            ? t('settings.options.audio.volumeBoost.off')
-                            : t('settings.options.audio.volumeBoost.value', { percent: Math.round(value * 100) }),
-                        key: 'audioVolumeBoost',
-                        value
-                    }))
-                },
-                {
-                    name: t('settings.options.audio.eqPreset.title'),
-                    subtitle: currentValueSubtitle(() => audioPresetLabel(configRead('audioEqPreset'))),
-                    icon: 'YOUTUBE_MUSIC',
-                    value: null,
-                    menuId: 'tt-audio-eq-preset',
-                    menuHeader: {
-                        title: t('settings.options.audio.eqPreset.title'),
-                        subtitle: t('settings.options.audio.eqPreset.subtitle')
-                    },
-                    options: () => ['off', 'music', 'movie', 'voice', 'night'].map((preset) => ({
-                        name: t('settings.options.audio.eqPreset.options.' + preset),
-                        key: 'audioEqPreset',
-                        value: preset
-                    }))
-                },
-                {
-                    name: t('settings.options.audio.bassBoost.title'),
-                    subtitle: currentValueSubtitle(() => audioBassLabel(configRead('audioBassBoostDb'))),
-                    icon: 'PLAY_CIRCLE',
-                    value: null,
-                    menuId: 'tt-audio-bass-boost',
-                    menuHeader: {
-                        title: t('settings.options.audio.bassBoost.title'),
-                        subtitle: t('settings.options.audio.bassBoost.subtitle')
-                    },
-                    options: () => [0, 2, 4, 6].map((db) => ({
-                        name: db === 0
-                            ? t('settings.options.audio.bassBoost.off')
-                            : t('settings.options.audio.bassBoost.value', { db }),
-                        key: 'audioBassBoostDb',
-                        value: db
-                    }))
-                },
-                {
-                    name: t('settings.options.audio.voiceClarity.title'),
-                    subtitle: currentValueSubtitle(() => audioVoiceLabel(configRead('audioVoiceClarityDb'))),
-                    icon: 'PLAY_CIRCLE',
-                    value: null,
-                    menuId: 'tt-audio-voice-clarity',
-                    menuHeader: {
-                        title: t('settings.options.audio.voiceClarity.title'),
-                        subtitle: t('settings.options.audio.voiceClarity.subtitle')
-                    },
-                    options: () => [0, 2, 4, 6].map((db) => ({
-                        name: db === 0
-                            ? t('settings.options.audio.voiceClarity.off')
-                            : t('settings.options.audio.voiceClarity.value', { db }),
-                        key: 'audioVoiceClarityDb',
-                        value: db
-                    }))
-                }
-            ]
+            options: () => audioMenuOptions()
         },
         {
             name: t('settings.options.groups.filters'),
