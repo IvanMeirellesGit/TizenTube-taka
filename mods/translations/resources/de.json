@@ -219,7 +219,7 @@
                     "bixbyMicFix": "Bixby bei der Sprachsuche nicht dazwischenfunken lassen",
                     "fullAnimations": {
                         "title": "Vollständige Oberflächenanimationen",
-                        "subtitle": "Schaltet den Speichersparmodus/Leichtmodus von YouTube TV ab und aktiviert vollständige Animationen. Verbraucht mehr CPU und RAM; auf älteren TVs ausgeschaltet lassen."
+                        "subtitle": "Verwendet den vollständigen Oberflächenmodus und die Animationen von YouTube TV. Zum Leichtmodus ausschalten."
                     }
                 }
             },
@@ -246,7 +246,8 @@
                             "showSpeedCtrlBtn": "Geschwindigkeitssteuerungs-Button anzeigen",
                             "addMPBtn": "Mini-Player-Schaltfläche anzeigen",
                             "swapMPWithPIP": "Mini-Player-Schaltfläche mit PiP-Schaltfläche tauschen",
-                            "enableTimerButton": "Timer-Schaltfläche aktivieren"
+                            "enableTimerButton": "Timer-Schaltfläche aktivieren",
+                            "enableQualityButton": "Qualitäts-Schaltfläche aktivieren"
                         }
                     },
                     "hidePlayerButtons": {
@@ -628,6 +629,10 @@
             "cancel": "Abbrechen",
             "paused": "Es wird nichts weiter abgespielt",
             "replay": "Dieses Video erneut abspielen"
+        },
+        "quality": {
+            "title": "Videoqualität",
+            "button": "Qualität"
         }
     },
     "videoMenu": {

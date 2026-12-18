@@ -155,6 +155,29 @@ function applyPatches() {
             }
         }
 
+        if (patchingEnabled && engagementActionButton && configRead('enableQualityButton')) {
+            const origEngagementActionButton = inst[engagementActionButton];
+            inst[engagementActionButton] = function () {
+                const res = origEngagementActionButton.apply(this, arguments);
+                res.find(item => item.type === 'TRANSPORT_CONTROLS_BUTTON_TYPE_QUALITY') || res.push({
+                    type: 'TRANSPORT_CONTROLS_BUTTON_TYPE_QUALITY',
+                    button: {
+                        buttonRenderer: ButtonRenderer(
+                            false,
+                            t('player.quality.button'),
+                            'VIDEO_QUALITY',
+                            {
+                                customAction: {
+                                    action: 'TT_QUALITY_SETTINGS_SHOW',
+                                }
+                            }
+                        )
+                    }
+                });
+                return res;
+            }
+        }
+
         if (patchingEnabled && engagementActionButton && configRead('enableTimerButton')) {
             const origEngagementActionButton = inst[engagementActionButton];
             inst[engagementActionButton] = function () {

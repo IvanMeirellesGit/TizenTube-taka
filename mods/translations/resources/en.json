@@ -219,7 +219,7 @@
                     "bixbyMicFix": "Stop Bixby Interrupting Voice Search",
                     "fullAnimations": {
                         "title": "Full Interface Animations",
-                        "subtitle": "Turns off YouTube TV's limited-memory/light mode and enables full animations. Uses more CPU and RAM; leave off on older TVs."
+                        "subtitle": "Uses YouTube TV's full interface mode and animations. Turn off for a lighter UI."
                     }
                 }
             },
@@ -246,7 +246,8 @@
                             "showSpeedCtrlBtn": "Show Speed Controls Button",
                             "addMPBtn": "Show Mini Player Button",
                             "swapMPWithPIP": "Swap Mini Player Button with PiP Button",
-                            "enableTimerButton": "Enable Stop Timer Button"
+                            "enableTimerButton": "Enable Stop Timer Button",
+                            "enableQualityButton": "Enable Quality Button"
                         }
                     },
                     "hidePlayerButtons": {
@@ -628,6 +629,10 @@
             "cancel": "Cancel",
             "paused": "Nothing else will play",
             "replay": "Play this video again"
+        },
+        "quality": {
+            "title": "Video Quality",
+            "button": "Quality"
         }
     },
     "videoMenu": {

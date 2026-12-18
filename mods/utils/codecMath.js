@@ -41,13 +41,13 @@ export function isVideoFormat(format) {
 /**
  * Rewrites a player response's adaptiveFormats list according to the codec
  * policy:
- *   'any'             -> unchanged
- *   'auto'            -> drops codecs the device cannot decode; below/equal
- *                        1080p keeps AVC1 (hardware decode) when the video
- *                        offers it; above 1080p keeps VP9 (H.264 does not
- *                        exist there)
+ *   'any'               -> unchanged
+ *   'auto'              -> drops only codecs the device cannot decode (AV1 on
+ *                          Chromium 63); keeps every supported format so the
+ *                          player's own quality menu still lists every
+ *                          resolution
  *   'vp9'/'avc1'/'av01' -> explicit family, falling back to the original list
- *                        when nothing matches
+ *                          when nothing matches
  * Returns the original array when the result would be empty, so a policy can
  * never leave the player with no video format at all.
  */
@@ -85,24 +85,5 @@ export function filterAdaptiveFormats(formats, options) {
 
   const decodable = video.filter((f) => supported(codecFamily(f.mimeType)));
   if (!decodable.length) return formats;
-
-  const lowHasAvc1 = decodable.some((f) => formatHeight(f) > 0 && formatHeight(f) <= 1080 && codecFamily(f.mimeType) === 'avc1');
-  const highHasVp9 = decodable.some((f) => formatHeight(f) > 1080 && codecFamily(f.mimeType) === 'vp9');
-
-  const kept = [];
-  for (const format of decodable) {
-    const family = codecFamily(format.mimeType);
-    const height = formatHeight(format);
-    if (height > 1080) {
-      if (highHasVp9 && family !== 'vp9') continue;
-      kept.push(format);
-    } else if (height > 0) {
-      if (lowHasAvc1 && family !== 'avc1') continue;
-      kept.push(format);
-    } else {
-      kept.push(format);
-    }
-  }
-  if (!kept.length) return formats;
-  return audio.concat(kept, other);
+  return audio.concat(decodable, other);
 }

@@ -472,6 +472,11 @@ export default function modernUI(update, parameters) {
                             value: 'enableSpeedControlsButton'
                         },
                         {
+                            name: t('settings.options.videoPlayer.options.patching.options.enableQualityButton'),
+                            icon: 'VIDEO_QUALITY',
+                            value: 'enableQualityButton'
+                        },
+                        {
                             name: t('settings.options.videoPlayer.options.patching.options.enableTimerButton'),
                             icon: 'TIMER',
                             value: 'enableTimerButton'

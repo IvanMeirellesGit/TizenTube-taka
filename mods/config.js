@@ -200,9 +200,10 @@ const defaultConfig = {
   enableRemainingTime: false,
   enableFinishTime: false,
   // TizenTube-taka performance profile (RU7100 / Tizen 5.0):
-  // enableFullAnimations gates the old Fix UI animation/memory switches;
+  // enableFullAnimations gates the old Fix UI animation/memory switches
+  // (on by default: the restricted UI looked strange on this TV);
   // adaptive quality and the speed ceiling live in preferredVideoQuality.js.
-  enableFullAnimations: false,
+  enableFullAnimations: true,
   // Off by default on this fork: they lower the resolution ceiling
   // automatically, and the owner of the TV wants the chosen resolution kept
   // (4K stays 4K). They remain opt-in toggles only.
@@ -210,6 +211,7 @@ const defaultConfig = {
   reduceQualityOnSpeed: false,
   enablePlaybackHud: false,
   enableTimerButton: true,
+  enableQualityButton: true,
   stopTimerScreenOff: false,
 };
 
@@ -285,14 +287,15 @@ if (!localConfig || typeof localConfig !== 'object') {
 // decode-bound on an SDR video, so HDR was not the cause). The toggle remains
 // in Settings > Reprodução > Qualidade > Permitir HDR. Configs that went
 // through v3 get enableHdr back to true once.
+// v5: full interface animations back ON by default — the restricted UI looked
+// strange on this TV and the measured bottleneck was the decoder, not the UI.
 try {
   const profile = Number(localConfig.ttPerfProfile) || 0;
-  if (profile < 4) {
-    localConfig.ttPerfProfile = 4;
+  if (profile < 5) {
+    localConfig.ttPerfProfile = 5;
     if (profile < 1) {
       localConfig.enableDeArrow = false;
       localConfig.enableHqThumbnails = false;
-      localConfig.enableFullAnimations = false;
       if (localConfig.preferredVideoCodec === 'any' || localConfig.preferredVideoCodec === undefined) {
         localConfig.preferredVideoCodec = 'auto';
       }
@@ -302,6 +305,7 @@ try {
       localConfig.reduceQualityOnSpeed = false;
     }
     localConfig.enableHdr = true;
+    localConfig.enableFullAnimations = true;
     window.localStorage[CONFIG_KEY] = JSON.stringify(localConfig);
   }
 } catch (err) {

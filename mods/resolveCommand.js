@@ -3,6 +3,7 @@ import { enablePip } from './features/pictureInPicture.js';
 import { applyRememberedPosition } from './features/resumePosition.js';
 import modernUI, { optionShow } from './ui/settings.js';
 import { speedSettings } from './ui/speedUI.js';
+import { qualitySettings } from './ui/qualityUI.js';
 import { showToast, buttonItem } from './ui/ytUI.js';
 import checkForUpdates from './features/updater.js';
 import { playlistContinue } from './features/playlistContinue.js';
@@ -369,6 +370,9 @@ function customAction(action, parameters) {
             break;
         case 'TT_SPEED_SETTINGS_SHOW':
             speedSettings();
+            break;
+        case 'TT_QUALITY_SETTINGS_SHOW':
+            qualitySettings();
             break;
         case 'UPDATE_REMIND_LATER':
             configWrite('dontCheckUpdateUntil', parameters);

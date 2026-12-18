@@ -57,8 +57,9 @@ function execute_once_dom_loaded() {
 
   // Fix UI issues. supportsLongPress stays with the layout fix; the five
   // memory/animation switches force the full YouTube TV UI (no limited-memory
-  // mode, full animations) and cost CPU/RAM on Tizen 5.0, so they moved
-  // behind enableFullAnimations (default off on this fork).
+  // mode, full animations). On by default again: the restricted UI looked
+  // broken on this TV, and the playback bottleneck measured was the decoder,
+  // not the interface. Toggle: Aparência > Animações Completas da Interface.
   const ui = configRead('enableFixedUI');
   if (ui) {
     try {
